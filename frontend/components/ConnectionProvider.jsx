@@ -1,0 +1,105 @@
+'use client'
+
+import { createContext, useContext, useEffect, useRef, useState } from 'react'
+import { api } from '@/services/api.js'
+import { CONNECTION_EVENT, CONNECTION_NOTICES, healthConnectionStatus } from '@/lib/connection.js'
+
+const ConnectionContext = createContext('checking')
+
+export function useConnectionStatus() {
+  return useContext(ConnectionContext)
+}
+
+export function ConnectionProvider({ children }) {
+  const [status, setStatus] = useState('checking')
+  const [checking, setChecking] = useState(false)
+  const recheck = useRef(null)
+
+  useEffect(() => {
+    let active = true
+    let probe = null
+    let nextCheck
+
+    function observe(disconnectedStatus) {
+      probe?.abort()
+      probe = null
+      setChecking(false)
+      setStatus(disconnectedStatus)
+      clearTimeout(nextCheck)
+      nextCheck = setTimeout(check, 8000)
+    }
+
+    async function check() {
+      if (!active) return
+      if (navigator.onLine === false) {
+        observe('offline')
+        return
+      }
+
+      clearTimeout(nextCheck)
+      probe?.abort()
+      const controller = new AbortController()
+      probe = controller
+      setChecking(true)
+      const timeout = setTimeout(() => controller.abort('timeout'), 3500)
+      try {
+        const health = await api.health(controller.signal)
+        if (active && probe === controller) setStatus(healthConnectionStatus(health))
+      } catch {
+        if (active && probe === controller) setStatus(navigator.onLine === false ? 'offline' : 'backend')
+      } finally {
+        clearTimeout(timeout)
+        if (active && probe === controller) {
+          probe = null
+          setChecking(false)
+          nextCheck = setTimeout(check, 8000)
+        }
+      }
+    }
+
+    function onRequestError(event) {
+      observe(event.detail)
+    }
+
+    function onVisible() {
+      if (document.visibilityState === 'visible') check()
+    }
+
+    recheck.current = check
+    window.addEventListener('online', check)
+    window.addEventListener('offline', check)
+    window.addEventListener(CONNECTION_EVENT, onRequestError)
+    document.addEventListener('visibilitychange', onVisible)
+    check()
+
+    return () => {
+      active = false
+      recheck.current = null
+      probe?.abort()
+      clearTimeout(nextCheck)
+      window.removeEventListener('online', check)
+      window.removeEventListener('offline', check)
+      window.removeEventListener(CONNECTION_EVENT, onRequestError)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
+  }, [])
+
+  const notice = CONNECTION_NOTICES[status]
+  return (
+    <ConnectionContext.Provider value={status}>
+      {children}
+      {notice && (
+        <aside className="connection-banner" aria-label="Estado de conexión">
+          <div role="status">
+            <strong>{notice.title}</strong>
+            <p>{notice.description}</p>
+          </div>
+          <button type="button" className="workspace-button" disabled={checking}
+            onClick={() => recheck.current?.()}>
+            {checking ? 'Comprobando…' : 'Comprobar conexión'}
+          </button>
+        </aside>
+      )}
+    </ConnectionContext.Provider>
+  )
+}

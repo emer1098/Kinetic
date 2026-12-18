@@ -1,0 +1,18 @@
+{
+  "name": "database",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Capa de recursos de datos: modelos Mongoose, conexión y semillas del Sistema de Gestión Académica",
+  "main": "connection.js",
+  "keywords": [
+    "mongodb",
+    "mongoose",
+    "models"
+  ],
+  "license": "ISC",
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "dotenv": "^18.0.7",
+    "mongoose": "^9.11.2"
+  }
+}

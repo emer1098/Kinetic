@@ -1,0 +1,15 @@
+{
+  "name": "sistema-de-gestion-academica",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sistema MERN en N-Capas (MongoDB + Express + React + Node.js) en JavaScript puro",
+  "scripts": {
+    "dev:frontend": "npm --prefix frontend run dev",
+    "dev:backend": "npm --prefix backend run dev",
+    "build:frontend": "npm --prefix frontend run build",
+    "start:backend": "npm --prefix backend run start",
+    "seed": "node database/seeds/seed.js",
+    "test": "npm --prefix frontend test && npm --prefix backend test",
+    "lint": "npm --prefix frontend run lint"
+  }
+}
