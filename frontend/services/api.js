@@ -65,12 +65,6 @@ export const api = {
         body: JSON.stringify(credentials),
       }),
 
-    register: (userData) =>
-      request('/api/auth/register', {
-        method: 'POST',
-        body: JSON.stringify(userData),
-      }),
-
     forgotPassword: (payload) =>
       request('/api/auth/forgot-password', {
         method: 'POST',

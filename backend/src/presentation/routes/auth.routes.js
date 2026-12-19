@@ -35,7 +35,9 @@ const magicLinkConsumeLimiter = rateLimit({
   message: 'Demasiados intentos de verificación. Intenta de nuevo en unos minutos.',
 })
 
-authRouter.post('/register', (req, res, next) => authController.register(req, res, next))
+authRouter.post('/register', (_req, res) => {
+  res.status(403).json({ error: 'Solicita una cuenta al administrador.' })
+})
 authRouter.post('/login', (req, res, next) => authController.login(req, res, next))
 authRouter.post('/google', googleSignInLimiter, (req, res, next) => authController.google(req, res, next))
 authRouter.post('/magic-link/request', magicLinkLimiter, (req, res, next) =>

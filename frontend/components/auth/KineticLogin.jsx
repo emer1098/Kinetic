@@ -4,30 +4,24 @@ import { GoogleOAuthProvider } from '@react-oauth/google'
 import { ThemeToggle } from '@/components/ThemeToggle.jsx'
 import { LoginForm } from './LoginForm.jsx'
 import { RecoveryForm } from './RecoveryForm.jsx'
-import { RegisterForm } from './RegisterForm.jsx'
 import { MagicLinkForm } from './MagicLinkForm.jsx'
 import { useKineticAuth } from './use-kinetic-auth.js'
 
-const AUTH_FORMS = { login: LoginForm, forgot: RecoveryForm, register: RegisterForm, magic: MagicLinkForm }
+const AUTH_FORMS = {
+  login: { Form: LoginForm, title: 'Iniciar sesión' },
+  forgot: { Form: RecoveryForm, title: 'Recuperar contraseña' },
+  magic: { Form: MagicLinkForm, title: 'Acceso directo' },
+}
 
 export function KineticLogin({ onLoginSuccess }) {
   const auth = useKineticAuth(onLoginSuccess)
   const { mounted, mode, errorMsg, successMsg, googleClientId } = auth
-  const Form = AUTH_FORMS[mode]
+  const { Form, title } = AUTH_FORMS[mode]
   if (!mounted) return null
 
   /* ──────────────────────────────────────────────────────────────────────────
      Renderizado
      ────────────────────────────────────────────────────────────────────────── */
-
-  const pageTitle =
-    mode === 'login'
-      ? 'Iniciar sesión'
-      : mode === 'register'
-        ? 'Crear cuenta'
-        : mode === 'forgot'
-          ? 'Recuperar contraseña'
-          : 'Acceso directo'
 
   const authCard = (
     <div
@@ -132,7 +126,7 @@ export function KineticLogin({ onLoginSuccess }) {
               letterSpacing: '-0.01em',
             }}
           >
-            {pageTitle}
+            {title}
           </h1>
         </header>
 

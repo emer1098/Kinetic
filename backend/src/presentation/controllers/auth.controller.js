@@ -1,6 +1,5 @@
 import { authService } from '../../business/services/auth.service.js'
 import {
-  registerDto,
   loginDto,
   googleSignInDto,
   magicLinkRequestDto,
@@ -11,24 +10,6 @@ import {
 } from '../../cross_cutting/dtos/validation.schemas.js'
 
 export class AuthController {
-  async register(req, res, next) {
-    try {
-      const validated = registerDto.parse(req.body)
-      const user = await authService.register(
-        validated.name,
-        validated.email,
-        validated.password,
-        validated.phone,
-      )
-      res.status(201).json({
-        message: 'Usuario registrado exitosamente',
-        user,
-      })
-    } catch (error) {
-      next(error)
-    }
-  }
-
   async login(req, res, next) {
     try {
       const validated = loginDto.parse(req.body)

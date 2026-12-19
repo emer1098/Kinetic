@@ -1,12 +1,5 @@
 import { z } from 'zod'
 
-export const registerDto = z.object({
-  name: z.string().trim().min(2, 'El nombre debe contener al menos 2 caracteres').max(100),
-  email: z.string().trim().toLowerCase().email('Formato de correo electrónico inválido'),
-  password: z.string().min(6, 'La contraseña debe contener al menos 6 caracteres').max(72),
-  phone: z.string().trim().max(30, 'El teléfono no debe superar 30 caracteres').optional(),
-})
-
 export const loginDto = z.object({
   email: z.string().trim().toLowerCase().email('Formato de correo electrónico inválido'),
   password: z.string().min(1, 'La contraseña es requerida'),

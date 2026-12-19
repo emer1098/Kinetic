@@ -1,11 +1,8 @@
 import bcrypt from 'bcryptjs'
 import jwt from 'jsonwebtoken'
-import crypto from 'node:crypto'
 import { OAuth2Client } from 'google-auth-library'
 import { userRepository } from '../../data_access/repositories/user.repository.js'
-import { studentRepository } from '../../data_access/repositories/student.repository.js'
 import { getJwtSecret, getJwtExpiresIn } from '../../cross_cutting/config/jwt.js'
-import { buildStudentCode } from '../../cross_cutting/utils/student-code.js'
 import {
   generateResetToken,
   hashResetToken,
@@ -24,44 +21,6 @@ function requireProductionMail() {
 }
 
 export class AuthService {
-  async register(name, email, password, phone = '') {
-    const existing = await userRepository.findByEmail(email)
-    if (existing) {
-      const error = new Error('El correo electrónico ya se encuentra registrado.')
-      error.statusCode = 409
-      throw error
-    }
-
-    const passwordHash = await bcrypt.hash(password, 12)
-    const newUser = await userRepository.create({
-      name,
-      email,
-      passwordHash,
-      phone: phone || '',
-      // El autorregistro público nunca puede crear privilegios elevados.
-      role: 'estudiante',
-    })
-
-    try {
-      await studentRepository.create({
-        userId: newUser._id,
-        code: buildStudentCode(newUser._id),
-        name,
-        email,
-        grade: '',
-        status: 'active',
-      })
-    } catch (error) {
-      // Si no se puede crear el expediente, la cuenta queda inservible:
-      // se revierte para no dejar usuarios sin perfil académico.
-      await userRepository.delete(newUser._id).catch(() => {})
-      throw error
-    }
-
-    delete newUser.passwordHash
-    return newUser
-  }
-
   async login(email, password) {
     const user = await userRepository.findByEmailWithPassword(email)
     if (!user) {
@@ -131,35 +90,11 @@ export class AuthService {
       throw error
     }
 
-    const name = String(payload?.name || 'Usuario Google').trim().slice(0, 100) || 'Usuario Google'
-
-    let user = await userRepository.findByEmail(email)
-
+    const user = await userRepository.findByEmail(email)
     if (!user) {
-      const passwordHash = await bcrypt.hash(crypto.randomBytes(32).toString('hex'), 12)
-      user = await userRepository.create({
-        name,
-        email,
-        passwordHash,
-        phone: '',
-        // Misma regla que el registro público: nunca privilegios elevados.
-        role: 'estudiante',
-      })
-
-      try {
-        await studentRepository.create({
-          userId: user._id,
-          code: buildStudentCode(user._id),
-          name: user.name,
-          email,
-          grade: '',
-          status: 'active',
-        })
-      } catch (studentError) {
-        await userRepository.delete(user._id).catch(() => {})
-        throw studentError
-      }
-    } else if (user.status && user.status !== 'active') {
+      throw Object.assign(new Error('Solicita una cuenta al administrador.'), { statusCode: 403 })
+    }
+    if (user.status && user.status !== 'active') {
       const error = new Error('La cuenta está inactiva. Contacta al administrador.')
       error.statusCode = 403
       throw error
@@ -190,6 +125,9 @@ export class AuthService {
 
     const cleanEmail = typeof email === 'string' ? email.trim().toLowerCase() : ''
     if (!cleanEmail) return { message: genericMessage }
+
+    const user = await userRepository.findByEmail(cleanEmail)
+    if (!user || (user.status && user.status !== 'active')) return { message: genericMessage }
 
     const token = generateResetToken()
     const tokenHash = hashResetToken(token)
@@ -224,38 +162,11 @@ export class AuthService {
     }
 
     const email = String(tokenDoc.email || '').trim().toLowerCase()
-    let user = await userRepository.findByEmail(email)
-
+    const user = await userRepository.findByEmail(email)
     if (!user) {
-      const localPart = email.split('@')[0].replace(/[._-]+/g, ' ').trim()
-      let name = localPart.charAt(0).toUpperCase() + localPart.slice(1)
-      if (name.length < 2) name = `Usuario ${localPart || 'Nuevo'}`
-      name = name.slice(0, 100)
-
-      const passwordHash = await bcrypt.hash(crypto.randomBytes(32).toString('hex'), 12)
-      user = await userRepository.create({
-        name,
-        email,
-        passwordHash,
-        phone: '',
-        // Registro por enlace verificado; nunca privilegios elevados.
-        role: 'estudiante',
-      })
-
-      try {
-        await studentRepository.create({
-          userId: user._id,
-          code: buildStudentCode(user._id),
-          name: user.name,
-          email,
-          grade: '',
-          status: 'active',
-        })
-      } catch (studentError) {
-        await userRepository.delete(user._id).catch(() => {})
-        throw studentError
-      }
-    } else if (user.status && user.status !== 'active') {
+      throw Object.assign(new Error('Solicita una cuenta al administrador.'), { statusCode: 403 })
+    }
+    if (user.status && user.status !== 'active') {
       const error = new Error('La cuenta está inactiva. Contacta al administrador.')
       error.statusCode = 403
       throw error

@@ -11,7 +11,7 @@ export function MagicLinkForm({ auth }) {
       {mode === 'magic' && !magicSent && (
         <form onSubmit={handleMagicRequest} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
           <p style={{ margin: 0, fontSize: '0.84rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-            Escribe tu correo. Te enviamos un enlace de un solo uso.
+            Escribe el correo de tu cuenta para recibir un enlace de un solo uso.
           </p>
 
           <div>
@@ -50,10 +50,10 @@ export function MagicLinkForm({ auth }) {
             ✓
           </div>
           <p style={{ margin: '0 0 0.5rem', fontSize: '0.95rem', color: 'var(--text-primary)', fontWeight: 600 }}>
-            Enlace enviado
+            Solicitud recibida
           </p>
           <p style={{ margin: '0 0 1.25rem', fontSize: '0.84rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-            Hemos enviado un enlace a <strong style={{ color: 'var(--text-primary)' }}>{magicEmail}</strong>.
+            Si tu cuenta está activa, recibirás un enlace de acceso en tu correo.
           </p>
           <button type="button" onClick={() => setMode('login')} className="aura-btn-outline">
             Volver a iniciar sesión

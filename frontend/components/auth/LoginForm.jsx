@@ -118,23 +118,9 @@ export function LoginForm({ auth }) {
             </div>
           )}
 
-          <div style={{ textAlign: 'center', marginTop: '0.4rem' }}>
-            <button
-              type="button"
-              onClick={() => setMode('register')}
-              style={{
-                background: 'none',
-                border: 'none',
-                color: 'var(--accent)',
-                fontSize: '0.84rem',
-                fontWeight: 600,
-                cursor: 'pointer',
-                padding: 0,
-              }}
-            >
-              Crear cuenta
-            </button>
-          </div>
+          <p style={{ margin: 0, textAlign: 'center', fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
+            Si necesitas una cuenta, solicítala al administrador.
+          </p>
         </form>
       )}
     </>

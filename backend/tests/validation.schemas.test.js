@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 
 import {
-  registerDto,
+  userDto,
   loginDto,
   gradeDto,
   studentAttendanceDto,
@@ -12,10 +12,10 @@ import {
 const VALID_ID = '507f1f77bcf86cd799439011'
 const MOCK_PASSWORD = process.env.MOCK_PASSWORD || '123456'
 
-test('registerDto valida correo y longitud de contraseña', () => {
-  assert.equal(registerDto.safeParse({ name: 'Ana', email: 'ana@edu.com', password: MOCK_PASSWORD }).success, true)
-  assert.equal(registerDto.safeParse({ name: 'Ana', email: 'no-es-correo', password: MOCK_PASSWORD }).success, false)
-  assert.equal(registerDto.safeParse({ name: 'Ana', email: 'ana@edu.com', password: '123' }).success, false)
+test('userDto valida correo y longitud de contraseña', () => {
+  assert.equal(userDto.safeParse({ name: 'Ana', role: 'docente', email: 'ana@edu.com', password: MOCK_PASSWORD }).success, true)
+  assert.equal(userDto.safeParse({ name: 'Ana', role: 'docente', email: 'no-es-correo', password: MOCK_PASSWORD }).success, false)
+  assert.equal(userDto.safeParse({ name: 'Ana', role: 'docente', email: 'ana@edu.com', password: '123' }).success, false)
 })
 
 test('loginDto exige credenciales válidas', () => {
