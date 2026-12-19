@@ -7,6 +7,7 @@ import { useConnectionStatus } from '../ConnectionProvider.jsx'
 import { VerticalSidebar } from './VerticalSidebar.jsx'
 import { ExecutiveDashboardView } from './ExecutiveDashboardView.jsx'
 import { GradesModule } from './GradesModule.jsx'
+import { CourseManagementModule } from './CourseManagementModule.jsx'
 import { AttendanceModule } from './AttendanceModule.jsx'
 import { ReportsModule } from './ReportsModule.jsx'
 import { UserManagementModule } from './UserManagementModule.jsx'
@@ -63,12 +64,10 @@ export function AcademicDashboard({ routeSlug }) {
     if (!user || allowed) return
     if (user.role === 'admin' && Object.hasOwn(previousAccountSections, routeSlug)) {
       router.replace(getSectionPath('user-management', { tipo: previousAccountSections[routeSlug] }))
-    } else if (user.role === 'admin' && routeSlug === 'cursos') {
-      router.replace(getSectionPath('grades', { curso: requestedCourse }))
     } else {
       router.replace(getDefaultPath(user.role))
     }
-  }, [allowed, requestedCourse, routeSlug, router, user])
+  }, [allowed, routeSlug, router, user])
 
   const courses = useAcademicResource(user && courseSections && allowed ? user._id || user.email || 'staff' : '', loadCourses)
   const courseList = courses.data || []
@@ -122,6 +121,7 @@ export function AcademicDashboard({ routeSlug }) {
               {activeSection === 'reports' && <ReportsModule {...courseProps} requestedSubject={searchParams.get('asignatura')} requestedKind={searchParams.get('tipo')} from={searchParams.get('desde') || ''} to={searchParams.get('hasta') || ''} />}
             </>
           )}
+          {activeSection === 'courses' && <CourseManagementModule />}
           {activeSection === 'user-management' && <UserManagementModule category={searchParams.get('tipo')} search={searchParams.get('buscar') || ''} />}
           {activeSection === 'my-record' && <StudentRecordModule />}
         </main>

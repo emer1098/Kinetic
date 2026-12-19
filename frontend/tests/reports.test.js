@@ -49,11 +49,14 @@ test('las fechas de sesión rechazan días inexistentes', () => {
   assert.equal(isCalendarDate('2024-02-29'), true)
 })
 
-test('el administrador gestiona cuentas y consulta notas, y el docente registra asistencia', () => {
+test('el administrador gestiona cuentas y cursos y el docente registra asistencia', () => {
   assert.equal(isSectionAllowed('user-management', 'admin'), true)
   assert.equal(isSectionAllowed('grades', 'admin'), true)
   assert.equal(isSectionAllowed('attendance', 'admin'), false)
-  assert.equal(isSectionAllowed('courses', 'admin'), false)
+  assert.equal(isSectionAllowed('courses', 'admin'), true)
+  assert.equal(getSectionPath('courses'), '/cursos')
+  assert.equal(isSectionAllowed('courses', 'docente'), false)
+  assert.equal(isSectionAllowed('courses', 'estudiante'), false)
   assert.equal(isSectionAllowed('attendance', 'docente'), true)
   assert.equal(isSectionAllowed('grades', 'docente'), true)
   assert.equal(isSectionAllowed('user-management', 'docente'), false)

@@ -8,6 +8,18 @@ import {
   studentAttendanceRepository,
 } from '../../data_access/repositories/academic.repository.js'
 import { studentRepository } from '../../data_access/repositories/student.repository.js'
+import { userRepository } from '../../data_access/repositories/user.repository.js'
+
+async function validateCourseTeacher(teacherUserId) {
+  if (!teacherUserId) return
+  const account = await userRepository.findById(teacherUserId)
+  if (account?.role !== 'docente' || account.status === 'inactive') {
+    throw Object.assign(new Error('Selecciona una cuenta docente activa.'), {
+      statusCode: 400,
+      field: 'teacherUserId',
+    })
+  }
+}
 
 export class AcademicService {
   async listCourses(limit = 50, skip = 0, filter = {}) {
@@ -16,6 +28,22 @@ export class AcademicService {
       courseRepository.count(filter),
     ])
     return { data, total }
+  }
+
+  async createCourse(course) {
+    await validateCourseTeacher(course.teacherUserId)
+    return courseRepository.create(course)
+  }
+
+  async updateCourse(courseId, changes) {
+    await validateCourseTeacher(changes.teacherUserId)
+    const update = { $set: changes }
+    if (changes.teacherUserId !== undefined) update.$unset = { teacherId: 1 }
+    const course = await courseRepository.update(courseId, update)
+    if (!course) {
+      throw Object.assign(new Error('El curso indicado ya no está disponible.'), { statusCode: 404 })
+    }
+    return course
   }
 
   async getCourseWorkspace(courseId, period) {

@@ -6,6 +6,8 @@ export const academicRouter = Router()
 
 // Cursos
 academicRouter.get('/courses', authenticate, authorize('admin', 'docente'), (req, res, next) => academicController.getCourses(req, res, next))
+academicRouter.post('/courses', authenticate, authorize('admin'), (req, res, next) => academicController.createCourse(req, res, next))
+academicRouter.patch('/courses/:courseId', authenticate, authorize('admin'), (req, res, next) => academicController.updateCourse(req, res, next))
 academicRouter.get('/courses/:courseId/workspace', authenticate, authorize('admin', 'docente'), (req, res, next) => academicController.getCourseWorkspace(req, res, next))
 academicRouter.get('/courses/:courseId/report', authenticate, authorize('admin', 'docente'), (req, res, next) => academicController.getCourseReport(req, res, next))
 

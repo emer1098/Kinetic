@@ -21,7 +21,7 @@ import {
   subjectRepository,
 } from '../src/data_access/repositories/academic.repository.js'
 
-test('el administrador consulta notas y el docente registra notas y asistencia de sus cursos', async (t) => {
+test('el administrador gestiona cursos y consulta notas y el docente registra notas y asistencia de sus cursos', async (t) => {
   const accountId = '000000000000000000000001'
   const teacherId = '000000000000000000000002'
   const courseId = '000000000000000000000003'
@@ -46,7 +46,9 @@ test('el administrador consulta notas y el docente registra notas y asistencia d
   const subject = { _id: subjectId, courseId }
   const storedGrades = t.mock.method(gradeRepository, 'upsertByStudentAndEvaluation', async (_student, _evaluation, data) => data)
   let teacherActive = true
-  t.mock.method(userRepository, 'findById', async () => ({ role: 'docente', status: teacherActive ? 'active' : 'inactive' }))
+  t.mock.method(userRepository, 'findById', async (id) => (
+    id === accountId ? { role: 'docente', status: teacherActive ? 'active' : 'inactive' } : null
+  ))
   t.mock.method(teacherRepository, 'findAll', async ({ userId, status }) => {
     assert.deepEqual(status, { $ne: 'inactive' })
     return userId === accountId ? [{ _id: teacherId }] : []
@@ -64,6 +66,18 @@ test('el administrador consulta notas y el docente registra notas y asistencia d
   t.mock.method(courseRepository, 'findAll', async (filter) => matchingCourses(filter))
   t.mock.method(courseRepository, 'count', async (filter) => matchingCourses(filter).length)
   t.mock.method(courseRepository, 'findOne', async (filter) => matchingCourses(filter).find(({ _id }) => _id === filter._id))
+  const createCourse = t.mock.method(courseRepository, 'create', async (data) => {
+    const inserted = { _id: '000000000000000000000011', ...data }
+    allCourses.push(inserted)
+    return inserted
+  })
+  const updateCourse = t.mock.method(courseRepository, 'update', async (id, update) => {
+    const stored = allCourses.find(({ _id }) => _id === id)
+    if (!stored) return null
+    Object.assign(stored, update.$set)
+    if (update.$unset?.teacherId) delete stored.teacherId
+    return stored
+  })
   const evaluation = { _id: evaluationId, subjectId, weight: 1 }
   t.mock.method(evaluationRepository, 'findById', async () => evaluation)
   t.mock.method(evaluationRepository, 'findBySubjects', async () => [evaluation])
@@ -111,8 +125,6 @@ test('el administrador consulta notas y el docente registra notas y asistencia d
   assert.equal((await request('admin', '/academic/enrollments', 'POST', { courseId, studentId, period })).status, 404)
   assert.equal((await request('admin', '/academic/evaluations', 'POST', { subjectId, title: 'Examen', weight: 1 })).status, 404)
   assert.equal((await request('estudiante', '/academic/courses')).status, 403)
-  assert.equal((await request('admin', '/academic/courses', 'POST', course)).status, 404)
-  assert.equal((await request('admin', '/academic/courses/' + courseId, 'PATCH', { teacherId: null })).status, 404)
   assert.equal((await request('docente', '/academic/courses/' + courseId + '/workspace?period=' + period)).status, 200)
   assert.equal((await request('docente', '/academic/courses/' + otherCourseId + '/report?period=' + period)).status, 403)
   const createEvaluationPath = (id) => '/academic/courses/' + id + '/evaluations'
@@ -151,6 +163,37 @@ test('el administrador consulta notas y el docente registra notas y asistencia d
   assert.equal((await request('docente', '/student-attendance/session', 'POST', session)).status, 201)
   assert.equal(recordedSessions.mock.callCount(), 1)
   assert.equal((await request('docente', '/academic/courses/' + directCourseId + '/workspace?period=' + period)).status, 200)
+
+  const newCourse = { name: 'Estadística', grade: '3.er semestre' }
+  const editPath = '/academic/courses/' + courseId
+  assert.equal((await request('docente', '/academic/courses', 'POST', newCourse)).status, 403)
+  assert.equal((await request('estudiante', '/academic/courses', 'POST', newCourse)).status, 403)
+  assert.equal((await request('docente', editPath, 'PATCH', newCourse)).status, 403)
+  assert.equal((await request('admin', '/academic/courses', 'POST', { name: ' ' })).status, 400)
+  assert.equal((await request('admin', '/academic/courses', 'POST', { ...newCourse, teacherUserId: otherStudentId })).status, 400)
+  assert.equal(createCourse.mock.callCount(), 0)
+
+  const newCourseResponse = await request('admin', '/academic/courses', 'POST', newCourse)
+  assert.equal(newCourseResponse.status, 201)
+  const { data: storedCourse } = await newCourseResponse.json()
+  const newCoursePath = '/academic/courses/' + storedCourse._id
+  assert.equal((await request('docente', newCoursePath + '/workspace?period=' + period)).status, 403)
+  assert.equal((await request('admin', newCoursePath, 'PATCH', { teacherUserId: accountId })).status, 200)
+  assert.equal((await request('docente', newCoursePath + '/workspace?period=' + period)).status, 200)
+
+  const renamed = await request('admin', editPath, 'PATCH', { name: 'Electrónica aplicada' })
+  assert.equal(renamed.status, 200)
+  assert.equal((await renamed.json()).data.teacherId, teacherId)
+  const unassigned = await request('admin', editPath, 'PATCH', { teacherUserId: null })
+  assert.equal(unassigned.status, 200)
+  const { data: unassignedCourse } = await unassigned.json()
+  assert.equal(unassignedCourse._id, courseId)
+  assert.equal(unassignedCourse.teacherId, undefined)
+  assert.equal((await request('docente', editPath + '/workspace?period=' + period)).status, 403)
+  assert.equal((await request('admin', '/academic/courses/' + otherStudentId, 'PATCH', newCourse)).status, 404)
+  assert.equal(updateCourse.mock.callCount(), 4)
+
   teacherActive = false
+  assert.equal((await request('admin', newCoursePath, 'PATCH', { teacherUserId: accountId })).status, 400)
   assert.equal((await request('docente', '/academic/courses')).status, 403)
 })

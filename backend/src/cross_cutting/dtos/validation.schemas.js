@@ -35,10 +35,12 @@ export const userDto = z.object({
 export const userUpdateDto = userDto.partial()
 
 export const courseDto = z.object({
-  name: z.string().trim().min(2, 'El nombre del curso es obligatorio'),
-  grade: z.string().optional(),
-  teacherId: mongoIdDto.nullable().optional(),
+  name: z.string().trim().min(2, 'El nombre del curso es obligatorio').max(100),
+  grade: z.string().trim().max(50).optional(),
+  teacherUserId: mongoIdDto.nullable().optional(),
 })
+
+export const courseUpdateDto = courseDto.partial()
 
 export const subjectDto = z.object({
   name: z.string().trim().min(2, 'El nombre de la asignatura es obligatorio'),

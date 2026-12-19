@@ -9,8 +9,12 @@ export function ExecutiveDashboardView({ courses, user }) {
   if (user.role === 'admin') {
     return (
       <div className="workspace-stack">
-        <PageHeader title="Administración académica" subtitle="Gestiona las cuentas de acceso y consulta las notas por curso." />
+        <PageHeader title="Administración académica" />
         <div className="workspace-task-grid">
+          <Link href={getSectionPath('courses')} className="workspace-task">
+            <h2>Gestionar cursos</h2>
+            <p>Crea cursos y asígnalos a docentes.</p>
+          </Link>
           <Link href={getSectionPath('user-management')} className="workspace-task">
             <h2>Gestionar cuentas</h2>
             <p>Administra el acceso de docentes, estudiantes y administradores.</p>

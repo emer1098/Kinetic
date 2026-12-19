@@ -1,6 +1,6 @@
 import { courseFilter, requireCourse, requireSubject } from '../../business/services/course-access.js'
 import { academicService } from '../../business/services/academic.service.js'
-import { courseEvaluationDto, coursePeriodDto, mongoIdDto } from '../../cross_cutting/dtos/validation.schemas.js'
+import { courseDto, courseEvaluationDto, coursePeriodDto, courseUpdateDto, mongoIdDto } from '../../cross_cutting/dtos/validation.schemas.js'
 
 export class AcademicController {
   async getCourses(req, res, next) {
@@ -9,6 +9,25 @@ export class AcademicController {
       const skip = Math.max(parseInt(req.query.skip, 10) || 0, 0)
       const { data, total } = await academicService.listCourses(limit, skip, await courseFilter(req.user))
       res.json({ resource: 'courses', total, data })
+    } catch (error) {
+      next(error)
+    }
+  }
+
+  async createCourse(req, res, next) {
+    try {
+      const course = courseDto.parse(req.body)
+      res.status(201).json({ data: await academicService.createCourse(course) })
+    } catch (error) {
+      next(error)
+    }
+  }
+
+  async updateCourse(req, res, next) {
+    try {
+      const courseId = mongoIdDto.parse(req.params.courseId)
+      const changes = courseUpdateDto.parse(req.body)
+      res.json({ data: await academicService.updateCourse(courseId, changes) })
     } catch (error) {
       next(error)
     }
