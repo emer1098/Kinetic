@@ -4,6 +4,8 @@ import React, { useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { api } from '@/services/api.js'
+import { DEFAULT_PATH, getDefaultPath } from '@/lib/routes.js'
+import { saveTabSessionToken } from '@/lib/tab-session.js'
 
 export function MagicLoginView() {
   const router = useRouter()
@@ -16,6 +18,7 @@ export function MagicLoginView() {
   const [connectionFailed, setConnectionFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const [redirectIn, setRedirectIn] = useState(2)
+  const [destination, setDestination] = useState(DEFAULT_PATH)
 
   useEffect(() => {
     setMounted(true)
@@ -38,8 +41,8 @@ export function MagicLoginView() {
         const res = await api.auth.magicConsume({ token })
         if (cancelled) return
         if (res?.token && res?.user) {
-          localStorage.setItem('auth_token', res.token)
-          localStorage.setItem('auth_user', JSON.stringify(res.user))
+          saveTabSessionToken(res.token)
+          setDestination(getDefaultPath(res.user.role))
           setStatus('done')
           return
         }
@@ -62,12 +65,12 @@ export function MagicLoginView() {
   useEffect(() => {
     if (status !== 'done') return
     if (redirectIn <= 0) {
-      router.replace('/')
+      router.replace(destination)
       return
     }
     const timer = setTimeout(() => setRedirectIn((value) => value - 1), 1000)
     return () => clearTimeout(timer)
-  }, [status, redirectIn, router])
+  }, [status, redirectIn, router, destination])
 
   if (!mounted) return null
 
@@ -209,7 +212,7 @@ export function MagicLoginView() {
             </div>
             <button
               type="button"
-              onClick={() => router.replace('/')}
+              onClick={() => router.replace(destination)}
               className="btn-kinetic-emerald"
               style={{ width: '100%', padding: '0.85rem', boxSizing: 'border-box' }}
             >

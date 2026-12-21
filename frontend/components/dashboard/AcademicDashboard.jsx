@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Header } from './Header.jsx'
 import { useAcademicPeriod, useConnectionStatus } from '../ConnectionProvider.jsx'
@@ -15,7 +16,10 @@ import { StudentRecordModule } from './StudentRecordModule.jsx'
 import { StudentEnrollmentModule } from './StudentEnrollmentModule.jsx'
 import { ResourceState } from './AcademicControls.jsx'
 import { KineticLogin } from '../auth/KineticLogin.jsx'
+import { PageHeader } from '@/components/ui/PageHeader.jsx'
 import { api } from '@/services/api.js'
+import { ROLE_LABELS } from '@/lib/constants.js'
+import { clearLegacySharedSession, clearTabSessionToken, getTabSessionToken } from '@/lib/tab-session.js'
 import { useAcademicResource } from '@/lib/use-academic-resource.js'
 import { COURSE_SECTIONS, DEFAULT_PATH, getDefaultPath, getSectionBySlug, getSectionPath, isSectionAllowed } from '@/lib/routes.js'
 
@@ -29,16 +33,21 @@ export function AcademicDashboard({ routeSlug }) {
   const [sessionAttempt, setSessionAttempt] = useState(0)
   const connection = useConnectionStatus()
   const period = useAcademicPeriod()
-  const activeSection = getSectionBySlug(routeSlug)?.id
+  const section = getSectionBySlug(routeSlug)
+  const activeSection = section?.id
   const user = session.user
   const allowed = user && isSectionAllowed(activeSection, user.role)
   const requestedCourse = searchParams.get('curso') || ''
   const courseSections = (activeSection === 'dashboard' && user?.role === 'docente') || COURSE_SECTIONS.includes(activeSection)
 
   useEffect(() => {
+    clearLegacySharedSession()
+  }, [])
+
+  useEffect(() => {
     if (user) return
     let active = true
-    const token = localStorage.getItem('auth_token')
+    const token = getTabSessionToken()
     if (!token) {
       setSession({ loading: false, user: null, error: '' })
       return
@@ -47,13 +56,11 @@ export function AcademicDashboard({ routeSlug }) {
 
     api.auth.me(token).then(({ user: restoredUser }) => {
       if (!active) return
-      localStorage.setItem('auth_user', JSON.stringify(restoredUser))
       setSession({ loading: false, user: restoredUser, error: '' })
     }).catch((error) => {
       if (!active) return
-      if (error.status === 401 || error.status === 403) {
-        localStorage.removeItem('auth_token')
-        localStorage.removeItem('auth_user')
+      if (error.status === 401 || error.status === 403 || error.status === 404) {
+        clearTabSessionToken()
         setSession({ loading: false, user: null, error: '' })
       } else {
         setSession({ loading: false, user: null, error: error.message || 'No pudimos comprobar tu sesión. Intenta de nuevo.' })
@@ -62,14 +69,16 @@ export function AcademicDashboard({ routeSlug }) {
     return () => { active = false }
   }, [connection, sessionAttempt, user])
 
+  let redirectPath = ''
+  if (user?.role === 'admin' && Object.hasOwn(previousAccountSections, routeSlug)) {
+    redirectPath = getSectionPath('user-management', { tipo: previousAccountSections[routeSlug] })
+  } else if (user?.role === 'estudiante' && activeSection === 'dashboard') {
+    // /panel también es la entrada común desde la página principal.
+    redirectPath = getDefaultPath(user.role)
+  }
   useEffect(() => {
-    if (!user || allowed) return
-    if (user.role === 'admin' && Object.hasOwn(previousAccountSections, routeSlug)) {
-      router.replace(getSectionPath('user-management', { tipo: previousAccountSections[routeSlug] }))
-    } else {
-      router.replace(getDefaultPath(user.role))
-    }
-  }, [allowed, routeSlug, router, user])
+    if (redirectPath) router.replace(redirectPath)
+  }, [redirectPath, router])
 
   const courses = useAcademicResource(user && courseSections && allowed ? user._id || user.email || 'staff' : '', loadCourses)
   const courseList = courses.data || []
@@ -77,13 +86,12 @@ export function AcademicDashboard({ routeSlug }) {
   const changeContext = (options) => router.push(getSectionPath(activeSection, options), { scroll: false })
 
   function logout() {
-    localStorage.removeItem('auth_token')
-    localStorage.removeItem('auth_user')
+    clearTabSessionToken()
     setSession({ loading: false, user: null, error: '' })
     router.replace(DEFAULT_PATH)
   }
 
-  if (session.loading || (user && !allowed)) {
+  if (session.loading || redirectPath) {
     const waiting = connection !== 'checking' && connection !== 'ready'
     return <div className="workspace-opening" role="status">{waiting ? 'Esperando conexión para recuperar tu sesión…' : 'Abriendo Kinetic…'}</div>
   }
@@ -98,7 +106,10 @@ export function AcademicDashboard({ routeSlug }) {
     )
   }
   if (!user) {
-    return <KineticLogin onLoginSuccess={(account) => setSession({ loading: false, user: account, error: '' })} />
+    return <KineticLogin onLoginSuccess={(account) => {
+      setSession({ loading: false, user: account, error: '' })
+      if (!isSectionAllowed(activeSection, account.role)) router.replace(getDefaultPath(account.role))
+    }} />
   }
 
   const courseProps = { courses: courseList, courseId, onContextChange: changeContext, role: user.role, period }
@@ -110,23 +121,35 @@ export function AcademicDashboard({ routeSlug }) {
       <div className="workspace-layout">
         <VerticalSidebar activeSection={activeSection} role={user.role} courseId={courseId} />
         <main className="workspace-main" id="workspace-main">
-          {courseSections && !courses.data ? (
-            <ResourceState resource={courses} loadingLabel="Cargando cursos…" />
-          ) : (
+          {allowed ? (
             <>
-              {courseSections && requestedCourse && !courseId && !courses.loading && (
-                <p role="status" className="workspace-panel workspace-notice">El curso del enlace ya no está disponible. Puedes elegir otro curso.</p>
+              {courseSections && !courses.data ? (
+                <ResourceState resource={courses} loadingLabel="Cargando cursos…" />
+              ) : (
+                <>
+                  {courseSections && requestedCourse && !courseId && !courses.loading && (
+                    <p role="status" className="workspace-panel workspace-notice">El curso del enlace ya no está disponible. Puedes elegir otro curso.</p>
+                  )}
+                  {activeSection === 'dashboard' && <ExecutiveDashboardView courses={courseList} user={user} />}
+                  {activeSection === 'attendance' && <AttendanceModule {...courseProps} view={searchParams.get('vista')} date={searchParams.get('fecha')} />}
+                  {activeSection === 'grades' && <GradesModule {...courseProps} requestedSubject={searchParams.get('asignatura')} studentId={searchParams.get('estudiante')} />}
+                  {activeSection === 'reports' && <ReportsModule {...courseProps} requestedSubject={searchParams.get('asignatura')} requestedKind={searchParams.get('tipo')} from={searchParams.get('desde') || ''} to={searchParams.get('hasta') || ''} />}
+                </>
               )}
-              {activeSection === 'dashboard' && <ExecutiveDashboardView courses={courseList} user={user} />}
-              {activeSection === 'attendance' && <AttendanceModule {...courseProps} view={searchParams.get('vista')} date={searchParams.get('fecha')} />}
-              {activeSection === 'grades' && <GradesModule {...courseProps} requestedSubject={searchParams.get('asignatura')} studentId={searchParams.get('estudiante')} />}
-              {activeSection === 'reports' && <ReportsModule {...courseProps} requestedSubject={searchParams.get('asignatura')} requestedKind={searchParams.get('tipo')} from={searchParams.get('desde') || ''} to={searchParams.get('hasta') || ''} />}
+              {activeSection === 'courses' && <CourseManagementModule />}
+              {activeSection === 'user-management' && <UserManagementModule category={searchParams.get('tipo')} search={searchParams.get('buscar') || ''} />}
+              {activeSection === 'my-record' && <StudentRecordModule />}
+              {activeSection === 'enrollment' && <StudentEnrollmentModule />}
             </>
+          ) : (
+            <section className="workspace-panel workspace-pad workspace-stack">
+              <PageHeader title="Sección no disponible" />
+              <p>El rol {ROLE_LABELS[user.role]} de tu sesión no tiene acceso a {section?.label ?? 'esta sección'}.</p>
+              <div className="workspace-actions">
+                <Link className="workspace-button workspace-primary" href={getDefaultPath(user.role)}>Volver a mi inicio</Link>
+              </div>
+            </section>
           )}
-          {activeSection === 'courses' && <CourseManagementModule />}
-          {activeSection === 'user-management' && <UserManagementModule category={searchParams.get('tipo')} search={searchParams.get('buscar') || ''} />}
-          {activeSection === 'my-record' && <StudentRecordModule />}
-          {activeSection === 'enrollment' && <StudentEnrollmentModule />}
         </main>
       </div>
     </div>

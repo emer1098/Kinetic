@@ -1,4 +1,5 @@
 import { CONNECTION_EVENT, connectionError } from '../lib/connection.js'
+import { getTabSessionToken } from '../lib/tab-session.js'
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000'
 
@@ -14,8 +15,7 @@ const resourceEndpoints = {
 
 async function request(path, options = {}) {
   const { token, headers, signal, ...rest } = options
-  const localToken = typeof window !== 'undefined' && path !== '/health' ? localStorage.getItem('auth_token') : null
-  const activeToken = token || localToken
+  const activeToken = path === '/health' ? null : token ?? getTabSessionToken()
   const reportConnectionError = (status, cause) => {
     if (path !== '/health' && typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent(CONNECTION_EVENT, { detail: status }))
@@ -101,7 +101,7 @@ export const api = {
         body: JSON.stringify(payload),
       }),
 
-    me: (token) => request('/api/auth/me', { token }),
+    me: (token) => request('/api/auth/me', { token, cache: 'no-store' }),
   },
 
   // Expediente del estudiante autenticado

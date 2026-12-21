@@ -1,7 +1,8 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { api } from '@/services/api.js'
+import { saveTabSessionToken } from '@/lib/tab-session.js'
 
 export function useKineticAuth(onLoginSuccess) {
   const [mode, setMode] = useState('login')
@@ -13,6 +14,7 @@ export function useKineticAuth(onLoginSuccess) {
   const [password, setPassword] = useState('')
   const [showLoginPwd, setShowLoginPwd] = useState(false)
   const [loading, setLoading] = useState(false)
+  const signInPending = useRef(false)
   const [errorMsg, setErrorMsg] = useState(null)
   const [successMsg, setSuccessMsg] = useState(null)
 
@@ -52,27 +54,32 @@ export function useKineticAuth(onLoginSuccess) {
     if (!error?.connectionStatus) setErrorMsg(error?.message || fallback)
   }
 
-  const handleLogin = async (e) => {
-    e.preventDefault()
+  async function signIn(request, fallback) {
+    if (signInPending.current) return
+    signInPending.current = true
     setLoading(true)
     setErrorMsg(null)
-    const cleanEmail = email.trim().toLowerCase()
 
     try {
-      const res = await api.auth.login({ email: cleanEmail, password })
-      if (res?.token && res?.user) {
-        localStorage.setItem('auth_token', res.token)
-        localStorage.setItem('auth_user', JSON.stringify(res.user))
-        setSuccessMsg('Listo. Entrando…')
-        setTimeout(() => onLoginSuccess?.(res.user), 300)
-        return
+      const result = await request()
+      if (!result?.token || !result?.user) {
+        setErrorMsg(fallback)
+      } else {
+        saveTabSessionToken(result.token)
+        onLoginSuccess?.(result.user)
       }
-      setErrorMsg('Ese correo o contraseña no coinciden. Intenta otra vez.')
-    } catch (err) {
-      showAuthError(err, 'No pudimos ingresar. Intenta otra vez.')
+    } catch (error) {
+      showAuthError(error, fallback)
     } finally {
+      signInPending.current = false
       setLoading(false)
     }
+  }
+
+  function handleLogin(event) {
+    event.preventDefault()
+    const cleanEmail = email.trim().toLowerCase()
+    return signIn(() => api.auth.login({ email: cleanEmail, password }), 'No pudimos ingresar. Intenta otra vez.')
   }
 
   // Recuperación Directa por Identidad Académica (Sin SMTP)
@@ -163,28 +170,13 @@ export function useKineticAuth(onLoginSuccess) {
   // Google OAuth
   const googleClientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || ''
 
-  const handleGoogleSuccess = async (credentialResponse) => {
+  const handleGoogleSuccess = (credentialResponse) => {
     const credential = credentialResponse?.credential
     if (!credential) {
       setErrorMsg('Google no devolvió tus credenciales.')
       return
     }
-    setLoading(true)
-    setErrorMsg(null)
-    try {
-      const res = await api.auth.google({ credential })
-      if (res?.token && res?.user) {
-        localStorage.setItem('auth_token', res.token)
-        localStorage.setItem('auth_user', JSON.stringify(res.user))
-        setTimeout(() => onLoginSuccess?.(res.user), 300)
-        return
-      }
-      setErrorMsg('No pudimos conectar con Google.')
-    } catch (err) {
-      showAuthError(err, 'No se pudo iniciar sesión con Google.')
-    } finally {
-      setLoading(false)
-    }
+    return signIn(() => api.auth.google({ credential }), 'No se pudo iniciar sesión con Google.')
   }
 
   return {
