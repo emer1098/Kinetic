@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { api } from '@/services/api.js'
-import { saveTabSessionToken } from '@/lib/tab-session.js'
 
 export function useKineticAuth(onLoginSuccess) {
   const [mode, setMode] = useState('login')
@@ -62,10 +61,9 @@ export function useKineticAuth(onLoginSuccess) {
 
     try {
       const result = await request()
-      if (!result?.token || !result?.user) {
+      if (!result?.user) {
         setErrorMsg(fallback)
       } else {
-        saveTabSessionToken(result.token)
         onLoginSuccess?.(result.user)
       }
     } catch (error) {

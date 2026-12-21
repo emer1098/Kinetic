@@ -5,7 +5,6 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { api } from '@/services/api.js'
 import { DEFAULT_PATH, getDefaultPath } from '@/lib/routes.js'
-import { saveTabSessionToken } from '@/lib/tab-session.js'
 
 export function MagicLoginView() {
   const router = useRouter()
@@ -40,8 +39,7 @@ export function MagicLoginView() {
       try {
         const res = await api.auth.magicConsume({ token })
         if (cancelled) return
-        if (res?.token && res?.user) {
-          saveTabSessionToken(res.token)
+        if (res?.user) {
           setDestination(getDefaultPath(res.user.role))
           setStatus('done')
           return

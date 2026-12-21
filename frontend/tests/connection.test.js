@@ -12,14 +12,14 @@ test('el estado de salud distingue una API operativa de una base desconectada', 
 
 test('una API inaccesible con la red activa se identifica como backend no disponible', async (context) => {
   context.mock.method(globalThis, 'fetch', async () => { throw new TypeError('fetch failed') })
-  await assert.rejects(api.auth.me(), { connectionStatus: 'backend' })
+  await assert.rejects(api.health(), { connectionStatus: 'backend' })
 })
 
 test('una respuesta 503 de MongoDB se identifica como desconexión de base de datos', async (context) => {
   context.mock.method(globalThis, 'fetch', async () =>
     new Response(JSON.stringify({ code: 'DATABASE_UNAVAILABLE' }), { status: 503 })
   )
-  await assert.rejects(api.auth.me(), { connectionStatus: 'database' })
+  await assert.rejects(api.health(), { connectionStatus: 'database' })
 })
 
 test('la lectura de salud evita la caché y las cabeceras de autenticación', async (context) => {

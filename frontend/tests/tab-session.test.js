@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { clearLegacySharedSession, clearTabSessionToken, saveTabSessionToken } from '../lib/tab-session.js'
+import { clearLegacySharedSession, clearTabSessionId, getTabSessionId } from '../lib/tab-session.js'
 import { api } from '../services/api.js'
 
 function storage(entries) {
@@ -12,7 +12,7 @@ function storage(entries) {
   }
 }
 
-test('los inicios de sesión y los cierres en pestañas distintas usan solo el token de cada pestaña', async (t) => {
+test('cada inicio de sesión y cierre usa una ruta de cookie propia y deja el token fuera del almacenamiento web', async (t) => {
   const previousWindow = Object.getOwnPropertyDescriptor(globalThis, 'window')
   t.after(() => {
     if (previousWindow) Object.defineProperty(globalThis, 'window', previousWindow)
@@ -20,42 +20,59 @@ test('los inicios de sesión y los cierres en pestañas distintas usan solo el t
   })
 
   const shared = storage([['auth_token', 'sesion-anterior'], ['auth_user', '{}'], ['theme', 'dark']])
-  const teacherTab = { localStorage: shared, sessionStorage: storage() }
+  const teacherTab = { localStorage: shared, sessionStorage: storage([['kinetic.authToken', 'anterior']]) }
   const studentTab = { localStorage: shared, sessionStorage: storage() }
   const openTab = (tab) => Object.defineProperty(globalThis, 'window', { configurable: true, value: tab })
-  const usedTokens = []
-  t.mock.method(globalThis, 'fetch', async (_url, options) => {
-    usedTokens.push(options.headers.Authorization)
-    return new Response('{}', { status: 200 })
+  const requests = []
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    requests.push({ url, options })
+    return new Response(JSON.stringify({ user: { role: 'estudiante' } }), { status: 200 })
   })
 
   openTab(teacherTab)
-  await api.auth.me()
+  await assert.rejects(api.auth.me(), { status: 401 })
   clearLegacySharedSession()
   assert.equal(shared.getItem('auth_token'), null)
   assert.equal(shared.getItem('auth_user'), null)
   assert.equal(shared.getItem('theme'), 'dark')
-  saveTabSessionToken('sesion-docente')
-  await api.academic.courseWorkspace('curso', '2026-II')
+  assert.equal(teacherTab.sessionStorage.getItem('kinetic.authToken'), null)
+  await api.auth.login({ email: 'docente@example.test', password: 'solo-prueba' })
+  const teacher = getTabSessionId()
+  assert.match(teacher, /^[a-f0-9]{32}$/)
 
   openTab(studentTab)
-  saveTabSessionToken('sesion-estudiante')
+  await api.auth.google({ credential: 'solo-prueba' })
+  const student = getTabSessionId()
+  assert.notEqual(teacher, student)
   await api.me.profile()
 
   openTab(teacherTab)
-  await api.auth.me()
-  clearTabSessionToken()
-  await api.auth.me()
+  await api.academic.courseWorkspace('curso', '2026-II')
+  await api.auth.logout()
+  clearTabSessionId()
+  await assert.rejects(api.auth.me(), { status: 401 })
 
   openTab(studentTab)
   await api.me.enrollmentCatalog()
-
-  assert.deepEqual(usedTokens, [
-    undefined,
-    'Bearer sesion-docente',
-    'Bearer sesion-estudiante',
-    'Bearer sesion-docente',
-    undefined,
-    'Bearer sesion-estudiante',
+  assert.equal(getTabSessionId(), student)
+  assert.deepEqual(requests.map(({ url }) => url), [
+    `/api/session/${teacher}/auth/login`,
+    `/api/session/${teacher}/auth/me`,
+    `/api/session/${student}/auth/google`,
+    `/api/session/${student}/auth/me`,
+    `/api/session/${student}/me/profile`,
+    `/api/session/${teacher}/academic/courses/curso/workspace?period=2026-II`,
+    `/api/session/${teacher}/auth/logout`,
+    `/api/session/${student}/me/enrollments`,
   ])
+  for (const { options } of requests) {
+    assert.equal(options.headers.Authorization, undefined)
+    if (options.method === 'POST') assert.equal(options.headers['X-Kinetic-Request'], '1')
+  }
+
+  t.mock.method(globalThis, 'fetch', async (url) => url.endsWith('/auth/me')
+    ? new Response('{}', { status: 401 })
+    : new Response('{}', { status: 200 }))
+  await assert.rejects(api.auth.magicConsume({ token: 'solo-prueba' }), /Permite las cookies/)
+  assert.equal(getTabSessionId(), student)
 })

@@ -19,7 +19,7 @@ import { KineticLogin } from '../auth/KineticLogin.jsx'
 import { PageHeader } from '@/components/ui/PageHeader.jsx'
 import { api } from '@/services/api.js'
 import { ROLE_LABELS } from '@/lib/constants.js'
-import { clearLegacySharedSession, clearTabSessionToken, getTabSessionToken } from '@/lib/tab-session.js'
+import { clearLegacySharedSession, clearTabSessionId, getTabSessionId } from '@/lib/tab-session.js'
 import { useAcademicResource } from '@/lib/use-academic-resource.js'
 import { COURSE_SECTIONS, DEFAULT_PATH, getDefaultPath, getSectionBySlug, getSectionPath, isSectionAllowed } from '@/lib/routes.js'
 
@@ -47,20 +47,19 @@ export function AcademicDashboard({ routeSlug }) {
   useEffect(() => {
     if (user) return
     let active = true
-    const token = getTabSessionToken()
-    if (!token) {
+    if (!getTabSessionId()) {
       setSession({ loading: false, user: null, error: '' })
       return
     }
     if (connection !== 'ready') return
 
-    api.auth.me(token).then(({ user: restoredUser }) => {
+    api.auth.me().then(({ user: restoredUser }) => {
       if (!active) return
       setSession({ loading: false, user: restoredUser, error: '' })
     }).catch((error) => {
       if (!active) return
       if (error.status === 401 || error.status === 403 || error.status === 404) {
-        clearTabSessionToken()
+        clearTabSessionId()
         setSession({ loading: false, user: null, error: '' })
       } else {
         setSession({ loading: false, user: null, error: error.message || 'No pudimos comprobar tu sesión. Intenta de nuevo.' })
@@ -86,9 +85,11 @@ export function AcademicDashboard({ routeSlug }) {
   const changeContext = (options) => router.push(getSectionPath(activeSection, options), { scroll: false })
 
   function logout() {
-    clearTabSessionToken()
+    const request = api.auth.logout()
+    clearTabSessionId()
     setSession({ loading: false, user: null, error: '' })
     router.replace(DEFAULT_PATH)
+    request.catch(() => {})
   }
 
   if (session.loading || redirectPath) {
