@@ -1,6 +1,7 @@
 import { studentRepository } from '../../data_access/repositories/student.repository.js'
 import { userRepository } from '../../data_access/repositories/user.repository.js'
 import { buildStudentCode } from '../../cross_cutting/utils/student-code.js'
+import { ACADEMIC_PERIOD } from '../../cross_cutting/config/academic-period.js'
 import {
   courseRepository,
   subjectRepository,
@@ -28,13 +29,13 @@ const notFoundError = () => {
 }
 
 export class StudentProfileService {
-  async resolveStudent(userId) {
+  async resolveStudent(userId, account) {
     const existing = await studentRepository.findByUserId(userId)
     if (existing) return existing
 
     // Compatibilidad: cuentas de estudiante creadas antes de vincular User↔Student
     // reciben su expediente de forma perezosa e idempotente.
-    const user = await userRepository.findById(userId)
+    const user = account ?? await userRepository.findById(userId)
     if (!user || user.role !== 'estudiante') throw notFoundError()
 
     try {
@@ -70,6 +71,49 @@ export class StudentProfileService {
         }))
         .sort((a, b) => (a.course?.name || '').localeCompare(b.course?.name || '')),
     }
+  }
+
+  async resolveEnrollmentStudent(userId) {
+    const account = await userRepository.findById(userId)
+    if (account?.role !== 'estudiante' || account.status === 'inactive') {
+      throw Object.assign(new Error('La matrícula requiere una cuenta de estudiante activa.'), { statusCode: 403 })
+    }
+    const student = await this.resolveStudent(userId, account)
+    if (student.status === 'inactive') {
+      throw Object.assign(new Error('Tu expediente está inactivo. Contacta al administrador.'), { statusCode: 403 })
+    }
+    return student
+  }
+
+  async getEnrollmentCatalog(userId) {
+    const student = await this.resolveEnrollmentStudent(userId)
+    const [courses, enrollments] = await Promise.all([
+      courseRepository.findAll({}, 0),
+      enrollmentRepository.findByStudent(student._id, ACADEMIC_PERIOD),
+    ])
+    const enrolledIds = new Set(enrollments.map(({ courseId }) => String(courseId)))
+    return {
+      period: ACADEMIC_PERIOD,
+      courses: courses.map(({ _id, name, grade }) => ({
+        id: String(_id),
+        name,
+        grade,
+        enrolled: enrolledIds.has(String(_id)),
+      })).sort((a, b) => a.name.localeCompare(b.name, 'es')),
+    }
+  }
+
+  async enrollInCourse(userId, { courseId, period }) {
+    const student = await this.resolveEnrollmentStudent(userId)
+    if (period !== ACADEMIC_PERIOD) {
+      throw Object.assign(new Error('El periodo de matrícula cambió. Vuelve a seleccionar el curso.'), { statusCode: 409 })
+    }
+    const course = await courseRepository.findById(courseId)
+    if (!course) {
+      throw Object.assign(new Error('El curso seleccionado ya no está disponible.'), { statusCode: 404 })
+    }
+    const created = await enrollmentRepository.enroll(student._id, course._id, ACADEMIC_PERIOD)
+    return { created, course: { id: String(course._id), name: course.name }, period: ACADEMIC_PERIOD }
   }
 
   async getGrades(userId) {

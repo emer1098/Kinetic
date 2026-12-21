@@ -1,5 +1,6 @@
 export const SECTIONS = [
   { id: 'my-record', slug: 'mi-expediente', label: 'Mi expediente', roles: ['estudiante'] },
+  { id: 'enrollment', slug: 'matricula', label: 'Matrícula', roles: ['estudiante'] },
   { id: 'dashboard', slug: 'panel', label: 'Panel', roles: ['admin', 'docente'] },
   { id: 'courses', slug: 'cursos', label: 'Cursos', roles: ['admin'] },
   { id: 'attendance', slug: 'asistencia', label: 'Asistencia', roles: ['docente'] },

@@ -1,12 +1,15 @@
 'use client'
 
 import React, { useEffect, useMemo, useState } from 'react'
+import Link from 'next/link'
 import { api } from '@/services/api.js'
 import { PageHeader } from '@/components/ui/PageHeader.jsx'
 import { EmptyState } from '@/components/ui/EmptyState.jsx'
 import { StudentAttendanceRecord } from './StudentAttendanceRecord.jsx'
 import { formatGrade, formatPersonName } from '@/lib/formatters.js'
-import { ACADEMIC_PERIOD, EVALUATION_TYPE_LABELS, PASS_THRESHOLD } from '@/lib/constants.js'
+import { EVALUATION_TYPE_LABELS, PASS_THRESHOLD } from '@/lib/constants.js'
+import { getSectionPath } from '@/lib/routes.js'
+import { useAcademicPeriod } from '../ConnectionProvider.jsx'
 
 const scoreColor = (score) =>
   Number(score) >= PASS_THRESHOLD ? 'var(--accent)' : 'var(--danger)'
@@ -39,6 +42,7 @@ function StatCard({ label, value, hint, color = 'var(--text-primary)' }) {
 }
 
 export function StudentRecordModule() {
+  const period = useAcademicPeriod()
   const [profile, setProfile] = useState(null)
   const [grades, setGrades] = useState(null)
   const [attendance, setAttendance] = useState(null)
@@ -117,9 +121,11 @@ export function StudentRecordModule() {
 
       <PageHeader
         title="Mi expediente"
-        subtitle={`${formatPersonName(student?.name)} · ${student?.code || 'Sin código'} · Periodo ${ACADEMIC_PERIOD}`}
-        badge={`${enrollments.length} cursos matriculados`}
+        subtitle={`${formatPersonName(student?.name)} · ${student?.code || 'Sin código'} · Periodo ${period}`}
       />
+      <div className="workspace-actions">
+        <Link className="workspace-button workspace-primary" href={getSectionPath('enrollment')}>Ir a matrícula</Link>
+      </div>
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.85rem' }}>
         <StatCard
@@ -140,7 +146,7 @@ export function StudentRecordModule() {
           color={attendance?.summary?.rate >= 85 ? 'var(--accent)' : 'var(--warn)'}
         />
         <StatCard
-          label="Matrículas"
+          label="Matrículas registradas"
           value={enrollments.length}
           hint={enrollments.map((item) => item.course?.name).filter(Boolean).join(' · ') || 'Sin cursos'}
         />

@@ -106,7 +106,12 @@ export const api = {
 
   // Expediente del estudiante autenticado
   me: {
-    profile: (token) => request('/api/me/profile', { token }),
+    profile: (token) => request('/api/me/profile', { token, cache: 'no-store' }),
+    enrollmentCatalog: () => request('/api/me/enrollments', { cache: 'no-store' }),
+    enroll: ({ courseId, period }) => request('/api/me/enrollments', {
+      method: 'POST',
+      body: JSON.stringify({ courseId, period }),
+    }),
     grades: (token) => request('/api/me/grades', { token }),
     attendance: (token) => request('/api/me/attendance', { token }),
   },

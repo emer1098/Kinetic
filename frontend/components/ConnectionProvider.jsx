@@ -1,17 +1,23 @@
 'use client'
 
-import { createContext, useContext, useEffect, useRef, useState } from 'react'
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '@/services/api.js'
 import { CONNECTION_EVENT, CONNECTION_NOTICES, healthConnectionStatus } from '@/lib/connection.js'
+import { DEFAULT_ACADEMIC_PERIOD } from '@/lib/constants.js'
 
-const ConnectionContext = createContext('checking')
+const ConnectionContext = createContext({ status: 'checking', period: DEFAULT_ACADEMIC_PERIOD })
 
 export function useConnectionStatus() {
-  return useContext(ConnectionContext)
+  return useContext(ConnectionContext).status
+}
+
+export function useAcademicPeriod() {
+  return useContext(ConnectionContext).period
 }
 
 export function ConnectionProvider({ children }) {
   const [status, setStatus] = useState('checking')
+  const [period, setPeriod] = useState(DEFAULT_ACADEMIC_PERIOD)
   const [checking, setChecking] = useState(false)
   const recheck = useRef(null)
 
@@ -44,7 +50,10 @@ export function ConnectionProvider({ children }) {
       const timeout = setTimeout(() => controller.abort('timeout'), 3500)
       try {
         const health = await api.health(controller.signal)
-        if (active && probe === controller) setStatus(healthConnectionStatus(health))
+        if (active && probe === controller) {
+          setStatus(healthConnectionStatus(health))
+          if (health.academicPeriod) setPeriod(health.academicPeriod)
+        }
       } catch {
         if (active && probe === controller) setStatus(navigator.onLine === false ? 'offline' : 'backend')
       } finally {
@@ -85,8 +94,9 @@ export function ConnectionProvider({ children }) {
   }, [])
 
   const notice = CONNECTION_NOTICES[status]
+  const connection = useMemo(() => ({ status, period }), [status, period])
   return (
-    <ConnectionContext.Provider value={status}>
+    <ConnectionContext.Provider value={connection}>
       {children}
       {notice && (
         <aside className="connection-banner" aria-label="Estado de conexión">

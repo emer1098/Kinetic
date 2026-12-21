@@ -1,25 +1,25 @@
 'use client'
 
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import Link from 'next/link'
 import { PageHeader } from '@/components/ui/PageHeader.jsx'
 import { Dialog } from '@/components/ui/Dialog.jsx'
 import { EmptyState } from '@/components/ui/EmptyState.jsx'
 import { api } from '@/services/api.js'
 import { useAcademicResource } from '@/lib/use-academic-resource.js'
-import { ACADEMIC_PERIOD, PASS_THRESHOLD } from '@/lib/constants.js'
+import { PASS_THRESHOLD } from '@/lib/constants.js'
 import { gradesFromSummary } from '@/lib/academics.js'
 import { buildGradeRows } from '@/lib/reports.js'
 import { getSectionPath } from '@/lib/routes.js'
 import { CourseSelect, ResourceState } from './AcademicControls.jsx'
 import { GradeGrid } from './grades/GradeGrid.jsx'
 
-const loadWorkspace = (id) => api.academic.courseWorkspace(id, ACADEMIC_PERIOD).then(({ data }) => data)
 const loadSheet = (id) => api.academic.subjectSummary(id).then(({ data }) => data)
 
-export function GradesModule({ courses, courseId, role, requestedSubject, studentId, onContextChange }) {
+export function GradesModule({ courses, courseId, role, requestedSubject, studentId, onContextChange, period }) {
   const canEdit = role === 'docente'
-  const workspace = useAcademicResource(courseId, loadWorkspace)
+  const loadWorkspace = useCallback(() => api.academic.courseWorkspace(courseId, period).then(({ data }) => data), [courseId, period])
+  const workspace = useAcademicResource(courseId && courseId + ':' + period, loadWorkspace)
   const subjects = workspace.data?.subjects ?? []
   const subjectId = requestedSubject ? subjects.find(({ _id }) => _id === requestedSubject)?._id || '' : subjects[0]?._id || ''
 
@@ -49,11 +49,13 @@ export function GradesModule({ courses, courseId, role, requestedSubject, studen
       {!courseId && <EmptyState title="Selecciona un curso" description="Elige un curso para abrir su libro de notas." />}
       {workspace.data && workspace.data.roster.length === 0 && (
         <div className="workspace-panel workspace-pad workspace-heading-row">
-          <p>Este curso aún no tiene estudiantes matriculados en {ACADEMIC_PERIOD}.</p>
+          <p>Este curso aún no tiene estudiantes matriculados en {period}.</p>
+          <button className="workspace-button" type="button" onClick={workspace.retry}>Actualizar matrícula</button>
         </div>
       )}
       {workspace.data?.roster.length > 0 && (subjectId ? (
-        <GradeSheet key={subjectId} courseId={courseId} subjectId={subjectId} roster={workspace.data.roster} studentId={studentId} canEdit={canEdit} />
+        <GradeSheet key={subjectId + ':' + period} courseId={courseId} subjectId={subjectId} period={period}
+          roster={workspace.data.roster} studentId={studentId} canEdit={canEdit} />
       ) : subjects.length > 0 ? (
         <EmptyState title="Selecciona una asignatura válida" />
       ) : (
@@ -128,7 +130,7 @@ function EvaluationSetup({ courseId, subjectId, canEdit = true, onSaved, initial
   )
 }
 
-function GradeSheet({ courseId, subjectId, roster, studentId, canEdit }) {
+function GradeSheet({ courseId, subjectId, period, roster, studentId, canEdit }) {
   const sheet = useAcademicResource(subjectId, loadSheet)
   const [overrides, setOverrides] = useState({})
   const [filter, setFilter] = useState('all')
@@ -160,7 +162,7 @@ function GradeSheet({ courseId, subjectId, roster, studentId, canEdit }) {
   async function saveGrade(student, evaluation, score) {
     try {
       const grade = { studentId: student._id, evaluationId: evaluation._id, score }
-      await api.academic.recordGrade({ ...grade, period: ACADEMIC_PERIOD })
+      await api.academic.recordGrade({ ...grade, period })
       const key = student._id + ':' + evaluation._id
       setOverrides((current) => ({ ...current, [key]: grade }))
       setFeedback({ text: 'Nota guardada para ' + student.name + '.' })

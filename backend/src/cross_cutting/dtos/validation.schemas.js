@@ -48,16 +48,12 @@ export const subjectDto = z.object({
   courseId: mongoIdDto.optional(),
 })
 
-export const enrollmentDto = z.object({
-  studentId: mongoIdDto,
-  courseId: mongoIdDto,
-  period: z.string().trim().min(1, 'El periodo académico es obligatorio'),
-})
-
 export const coursePeriodDto = z.object({
   courseId: mongoIdDto,
   period: z.string().trim().min(1, 'El periodo académico es obligatorio').max(32),
 })
+
+export const enrollmentDto = coursePeriodDto.strict()
 
 export const evaluationDto = z.object({
   subjectId: mongoIdDto,

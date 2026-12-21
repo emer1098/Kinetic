@@ -1,5 +1,6 @@
 import { courseFilter, requireCourse, requireSubject } from '../../business/services/course-access.js'
 import { academicService } from '../../business/services/academic.service.js'
+import { ACADEMIC_PERIOD } from '../../cross_cutting/config/academic-period.js'
 import { courseDto, courseEvaluationDto, coursePeriodDto, courseUpdateDto, mongoIdDto } from '../../cross_cutting/dtos/validation.schemas.js'
 
 export class AcademicController {
@@ -35,7 +36,7 @@ export class AcademicController {
 
   async getCourseWorkspace(req, res, next) {
     try {
-      const { courseId, period } = coursePeriodDto.parse({ ...req.query, ...req.params })
+      const { courseId, period } = coursePeriodDto.parse({ period: ACADEMIC_PERIOD, ...req.query, ...req.params })
       await requireCourse(req.user, courseId)
       res.json({ data: await academicService.getCourseWorkspace(courseId, period) })
     } catch (error) {
@@ -45,7 +46,7 @@ export class AcademicController {
 
   async getCourseReport(req, res, next) {
     try {
-      const { courseId, period } = coursePeriodDto.parse({ ...req.query, ...req.params })
+      const { courseId, period } = coursePeriodDto.parse({ period: ACADEMIC_PERIOD, ...req.query, ...req.params })
       await requireCourse(req.user, courseId)
       res.json({ data: await academicService.getCourseReport(courseId, period, { includeAttendance: req.user.role === 'docente' }) })
     } catch (error) {

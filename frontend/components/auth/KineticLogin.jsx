@@ -2,6 +2,7 @@
 
 import { GoogleOAuthProvider } from '@react-oauth/google'
 import { ThemeToggle } from '@/components/ThemeToggle.jsx'
+import { useAcademicPeriod } from '../ConnectionProvider.jsx'
 import { LoginForm } from './LoginForm.jsx'
 import { RecoveryForm } from './RecoveryForm.jsx'
 import { MagicLinkForm } from './MagicLinkForm.jsx'
@@ -14,6 +15,7 @@ const AUTH_FORMS = {
 }
 
 export function KineticLogin({ onLoginSuccess }) {
+  const period = useAcademicPeriod()
   const auth = useKineticAuth(onLoginSuccess)
   const { mounted, mode, errorMsg, successMsg, googleClientId } = auth
   const { Form, title } = AUTH_FORMS[mode]
@@ -111,7 +113,7 @@ export function KineticLogin({ onLoginSuccess }) {
                   fontWeight: 600,
                 }}
               >
-                2026-II
+                {period}
               </div>
             </div>
           </div>

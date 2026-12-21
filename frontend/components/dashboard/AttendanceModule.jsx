@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { PageHeader } from '@/components/ui/PageHeader.jsx'
 import { EmptyState } from '@/components/ui/EmptyState.jsx'
-import { ACADEMIC_PERIOD, ATTENDANCE_STATUS } from '@/lib/constants.js'
+import { ATTENDANCE_STATUS } from '@/lib/constants.js'
 import { formatShortDate, isCalendarDate, toDateInputValue } from '@/lib/academics.js'
 import { getSectionPath } from '@/lib/routes.js'
 import { useAcademicResource } from '@/lib/use-academic-resource.js'
@@ -13,11 +13,11 @@ import { AttendanceRoster } from './attendance/AttendanceRoster.jsx'
 import { AttendanceHistory } from './attendance/AttendanceHistory.jsx'
 import { CourseActions, CourseSelect, ResourceState } from './AcademicControls.jsx'
 
-const loadWorkspace = (id) => api.academic.courseWorkspace(id, ACADEMIC_PERIOD).then(({ data }) => data)
 const loadHistory = (id) => api.academic.attendanceByCourseDate(id).then(({ data }) => data)
 
-export function AttendanceModule({ courses, courseId, onContextChange, view, date }) {
-  const workspace = useAcademicResource(courseId, loadWorkspace)
+export function AttendanceModule({ courses, courseId, onContextChange, view, date, period }) {
+  const loadWorkspace = useCallback(() => api.academic.courseWorkspace(courseId, period).then(({ data }) => data), [courseId, period])
+  const workspace = useAcademicResource(courseId && courseId + ':' + period, loadWorkspace)
   const history = useAcademicResource(courseId && view === 'historial' ? courseId : '', loadHistory)
   const sessionDate = isCalendarDate(date) ? date : toDateInputValue()
   const [dirty, setDirty] = useState(false)
@@ -96,26 +96,27 @@ export function AttendanceModule({ courses, courseId, onContextChange, view, dat
           {history.data && <AttendanceHistory records={history.data} courseId={courseId} />}
         </>
       ) : workspace.data.roster.length > 0 ? (
-        <Session key={courseId + ':' + sessionDate} course={workspace.data.course} date={sessionDate}
+        <Session key={courseId + ':' + period + ':' + sessionDate} course={workspace.data.course} date={sessionDate} period={period}
           roster={workspace.data.roster} onDirtyChange={setDirty} onRefreshRoster={workspace.retry} />
       ) : (
         <div className="workspace-panel workspace-pad workspace-heading-row">
-          <p>Este curso aún no tiene estudiantes matriculados en {ACADEMIC_PERIOD}.</p>
+          <p>Este curso aún no tiene estudiantes matriculados en {period}.</p>
+          <button className="workspace-button" type="button" onClick={workspace.retry}>Actualizar matrícula</button>
         </div>
       ))}
     </div>
   )
 }
 
-function Session({ course, date, roster, onDirtyChange, onRefreshRoster }) {
+function Session({ course, date, period, roster, onDirtyChange, onRefreshRoster }) {
   const load = useCallback(() => api.academic.attendanceByCourseDate(course._id, date).then(({ data }) => data), [course._id, date])
   const records = useAcademicResource(course._id + ':' + date, load)
 
   if (!records.data) return <ResourceState resource={records} loadingLabel="Cargando marcas de la sesión…" />
-  return <SessionEditor course={course} date={date} roster={roster} records={records.data} onDirtyChange={onDirtyChange} onRefreshRoster={onRefreshRoster} />
+  return <SessionEditor course={course} date={date} period={period} roster={roster} records={records.data} onDirtyChange={onDirtyChange} onRefreshRoster={onRefreshRoster} />
 }
 
-function SessionEditor({ course, date, roster, records, onDirtyChange, onRefreshRoster }) {
+function SessionEditor({ course, date, period, roster, records, onDirtyChange, onRefreshRoster }) {
   const [saved, setSaved] = useState(() => ({
     marks: Object.fromEntries(records.map(({ studentId, status }) => [studentId, status])),
     sessionNumber: String(records[0]?.sessionNumber ?? 1),
@@ -165,7 +166,7 @@ function SessionEditor({ course, date, roster, records, onDirtyChange, onRefresh
     setNotice(null)
     try {
       await api.academic.saveAttendanceSession({
-        courseId: course._id, period: ACADEMIC_PERIOD, date, sessionNumber: Number(draft.sessionNumber),
+        courseId: course._id, period, date, sessionNumber: Number(draft.sessionNumber),
         topic: draft.topic.trim(),
         marks: roster.map(({ _id }) => ({ studentId: _id, status: draft.marks[_id] })),
       })

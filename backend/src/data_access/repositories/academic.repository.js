@@ -120,8 +120,9 @@ export class EnrollmentRepository extends BaseRepository {
     super(EnrollmentModel)
   }
 
-  async findByStudent(studentId) {
-    return this.model.find({ studentId }).lean()
+  async findByStudent(studentId, period) {
+    const filter = period ? { studentId, period } : { studentId }
+    return this.model.find(filter).lean()
   }
 
   async findByCourse(courseId, period) {
@@ -131,6 +132,18 @@ export class EnrollmentRepository extends BaseRepository {
 
   async findByStudentCoursePeriod(studentId, courseId, period) {
     return this.model.findOne({ studentId, courseId, period }).lean()
+  }
+
+  async enroll(studentId, courseId, period) {
+    try {
+      await this.create({ studentId, courseId, period })
+      return true
+    } catch (error) {
+      if (error.code === 11000 && await this.findByStudentCoursePeriod(studentId, courseId, period)) {
+        return false
+      }
+      throw error
+    }
   }
 }
 

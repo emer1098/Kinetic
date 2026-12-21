@@ -1,19 +1,18 @@
 'use client'
 
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import Link from 'next/link'
 import { PageHeader } from '@/components/ui/PageHeader.jsx'
 import { EmptyState } from '@/components/ui/EmptyState.jsx'
 import { api } from '@/services/api.js'
 import { useAcademicResource } from '@/lib/use-academic-resource.js'
-import { ACADEMIC_PERIOD, ATTENDANCE_STATUS, ATTENDANCE_STATUS_ORDER, PASS_THRESHOLD } from '@/lib/constants.js'
+import { ATTENDANCE_STATUS, ATTENDANCE_STATUS_ORDER, PASS_THRESHOLD } from '@/lib/constants.js'
 import { getSectionPath } from '@/lib/routes.js'
 import { downloadExcelReport } from '@/lib/excel-report.js'
 import { buildAttendanceReport, buildGradeRows } from '@/lib/reports.js'
 import { isCalendarDate } from '@/lib/academics.js'
 import { CourseSelect, ResourceState } from './AcademicControls.jsx'
 
-const loadReport = (id) => api.academic.courseReport(id, ACADEMIC_PERIOD).then(({ data }) => data)
 const decimals = new Intl.NumberFormat('es-PE', { maximumFractionDigits: 2 })
 
 const studentColumns = [
@@ -53,8 +52,9 @@ function ReportCell({ label, risk, children }) {
   )
 }
 
-export function ReportsModule({ courses, courseId, role, onContextChange, requestedSubject, requestedKind, from, to }) {
-  const report = useAcademicResource(courseId, loadReport)
+export function ReportsModule({ courses, courseId, role, onContextChange, requestedSubject, requestedKind, from, to, period }) {
+  const loadReport = useCallback(() => api.academic.courseReport(courseId, period).then(({ data }) => data), [courseId, period])
+  const report = useAcademicResource(courseId && courseId + ':' + period, loadReport)
   const data = report.data
   const canReadAttendance = role === 'docente'
   const kind = !canReadAttendance || requestedKind === 'notas' ? 'notas' : 'asistencia'

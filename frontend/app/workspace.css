@@ -155,8 +155,6 @@
   align-items: start;
 }
 
-.workspace-layout[data-personal="true"] { grid-template-columns: minmax(0, 1fr); }
-
 .workspace-navigation {
   position: sticky;
   top: 68px;

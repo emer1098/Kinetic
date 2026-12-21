@@ -5,17 +5,20 @@ notas por asignatura. El estudiante consulta ambos registros en su expediente.
 
 ## Flujo de trabajo
 
-1. Abre **Cursos** y verifica la matrícula del periodo activo. Desde el curso
-   puedes ir a asistencia, calificaciones o reportes con el curso seleccionado.
-2. En **Asistencia**, elige la fecha y marca a todos los estudiantes. Confirma
+1. El administrador crea el curso en **Cursos** y lo asigna a un docente.
+2. El estudiante abre **Matrícula**, elige un curso y confirma la inscripción
+   para el periodo activo. El curso aparece en **Mis cursos matriculados** y
+   en **Mi expediente**.
+3. El docente abre el curso en **Asistencia**, elige la fecha y marca a los
+   estudiantes matriculados. Confirma
    el resumen para guardar. En el historial puedes abrir una sesión anterior.
-3. En **Calificaciones**, elige la asignatura y registra las notas de 0 a 20.
+4. En **Calificaciones**, elige la asignatura y registra las notas de 0 a 20.
    Enter guarda y avanza, Tab recorre las celdas y Esc cancela la edición.
-4. En **Reportes**, filtra las marcas por fechas o consulta el avance de notas
+5. En **Reportes**, filtra las marcas por fechas o consulta el avance de notas
    por asignatura. Los CSV incluyen el curso y el periodo de matrícula. Para
    asistencia, usa el rango de fechas si necesitas delimitar las sesiones.
 
-El periodo de matrícula se define en `frontend/lib/constants.js`. Los reportes
+El periodo activo se define en `backend/src/cross_cutting/config/academic-period.js`. Los reportes
 de notas muestran promedios parciales calculados con los pesos de las
 evaluaciones que ya tienen nota.
 

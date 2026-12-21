@@ -1,9 +1,9 @@
 /**
  * Constantes académicas compartidas del frontend.
- * Fuente única de verdad para periodo, umbrales, pesos y catálogos de etiquetas.
+ * Incluye valores para el primer render y etiquetas académicas.
  */
 
-export const ACADEMIC_PERIOD = '2026-II'
+export const DEFAULT_ACADEMIC_PERIOD = '2026-II'
 
 export const PASS_THRESHOLD = 10.5
 

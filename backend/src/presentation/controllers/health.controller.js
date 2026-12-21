@@ -1,4 +1,5 @@
 import { checkDatabaseStatus } from '../../cross_cutting/config/database.js'
+import { ACADEMIC_PERIOD } from '../../cross_cutting/config/academic-period.js'
 
 export class HealthController {
   check(_req, res) {
@@ -11,6 +12,7 @@ export class HealthController {
       architecture: 'N-Capas (Presentación, Negocio, Acceso a Datos, Dominio, Infraestructura)',
       timestamp: new Date().toISOString(),
       uptimeSeconds: Math.floor(process.uptime()),
+      academicPeriod: ACADEMIC_PERIOD,
       database: dbStatus,
     })
   }

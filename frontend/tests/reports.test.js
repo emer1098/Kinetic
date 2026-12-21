@@ -61,4 +61,8 @@ test('el administrador gestiona cuentas y cursos y el docente registra asistenci
   assert.equal(isSectionAllowed('grades', 'docente'), true)
   assert.equal(isSectionAllowed('user-management', 'docente'), false)
   assert.equal(isSectionAllowed('my-record', 'estudiante'), true)
+  assert.equal(getSectionPath('enrollment'), '/matricula')
+  assert.equal(isSectionAllowed('enrollment', 'estudiante'), true)
+  assert.equal(isSectionAllowed('enrollment', 'admin'), false)
+  assert.equal(isSectionAllowed('enrollment', 'docente'), false)
 })

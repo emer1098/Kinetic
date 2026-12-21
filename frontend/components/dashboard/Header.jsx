@@ -3,11 +3,13 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { ThemeToggle } from '@/components/ThemeToggle.jsx'
-import { ACADEMIC_PERIOD, ROLE_LABELS } from '@/lib/constants.js'
+import { ROLE_LABELS } from '@/lib/constants.js'
 import { getDefaultPath, getSectionPath } from '@/lib/routes.js'
+import { useAcademicPeriod } from '../ConnectionProvider.jsx'
 
 export function Header({ user, onLogout }) {
   const router = useRouter()
+  const period = useAcademicPeriod()
 
   function searchAccounts(event) {
     event.preventDefault()
@@ -28,13 +30,13 @@ export function Header({ user, onLogout }) {
         </form>
       )}
       <div className="workspace-header-actions">
-        <span className="workspace-period">Periodo <strong>{ACADEMIC_PERIOD}</strong></span>
+        <span className="workspace-period">Periodo <strong>{period}</strong></span>
         <ThemeToggle />
         <details className="workspace-account">
           <summary>{ROLE_LABELS[user.role] || 'Cuenta'}</summary>
           <div className="workspace-panel">
             <strong>{user.name}</strong>
-            <span className="workspace-account-period workspace-muted">Periodo {ACADEMIC_PERIOD}</span>
+            <span className="workspace-account-period workspace-muted">Periodo {period}</span>
             <button type="button" className="workspace-button" onClick={onLogout}>Cerrar sesión</button>
           </div>
         </details>

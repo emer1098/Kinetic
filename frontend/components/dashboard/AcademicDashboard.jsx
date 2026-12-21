@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Header } from './Header.jsx'
-import { useConnectionStatus } from '../ConnectionProvider.jsx'
+import { useAcademicPeriod, useConnectionStatus } from '../ConnectionProvider.jsx'
 import { VerticalSidebar } from './VerticalSidebar.jsx'
 import { ExecutiveDashboardView } from './ExecutiveDashboardView.jsx'
 import { GradesModule } from './GradesModule.jsx'
@@ -12,6 +12,7 @@ import { AttendanceModule } from './AttendanceModule.jsx'
 import { ReportsModule } from './ReportsModule.jsx'
 import { UserManagementModule } from './UserManagementModule.jsx'
 import { StudentRecordModule } from './StudentRecordModule.jsx'
+import { StudentEnrollmentModule } from './StudentEnrollmentModule.jsx'
 import { ResourceState } from './AcademicControls.jsx'
 import { KineticLogin } from '../auth/KineticLogin.jsx'
 import { api } from '@/services/api.js'
@@ -27,6 +28,7 @@ export function AcademicDashboard({ routeSlug }) {
   const [session, setSession] = useState({ loading: true, user: null, error: '' })
   const [sessionAttempt, setSessionAttempt] = useState(0)
   const connection = useConnectionStatus()
+  const period = useAcademicPeriod()
   const activeSection = getSectionBySlug(routeSlug)?.id
   const user = session.user
   const allowed = user && isSectionAllowed(activeSection, user.role)
@@ -99,13 +101,13 @@ export function AcademicDashboard({ routeSlug }) {
     return <KineticLogin onLoginSuccess={(account) => setSession({ loading: false, user: account, error: '' })} />
   }
 
-  const courseProps = { courses: courseList, courseId, onContextChange: changeContext, role: user.role }
+  const courseProps = { courses: courseList, courseId, onContextChange: changeContext, role: user.role, period }
 
   return (
     <div className="workspace-shell">
       <a className="workspace-skip" href="#workspace-main">Saltar al contenido</a>
       <Header user={user} onLogout={logout} />
-      <div className="workspace-layout" data-personal={user.role === 'estudiante'}>
+      <div className="workspace-layout">
         <VerticalSidebar activeSection={activeSection} role={user.role} courseId={courseId} />
         <main className="workspace-main" id="workspace-main">
           {courseSections && !courses.data ? (
@@ -124,6 +126,7 @@ export function AcademicDashboard({ routeSlug }) {
           {activeSection === 'courses' && <CourseManagementModule />}
           {activeSection === 'user-management' && <UserManagementModule category={searchParams.get('tipo')} search={searchParams.get('buscar') || ''} />}
           {activeSection === 'my-record' && <StudentRecordModule />}
+          {activeSection === 'enrollment' && <StudentEnrollmentModule />}
         </main>
       </div>
     </div>
