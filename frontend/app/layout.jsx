@@ -5,6 +5,8 @@ import Script from 'next/script'
 import { poppins, sourceSerif4 } from './fonts'
 import { VideoBackground } from '@/components/VideoBackground.jsx'
 import { ConnectionProvider } from '@/components/ConnectionProvider.jsx'
+import { AnalyticsConsent } from '@/components/AnalyticsConsent.jsx'
+import Link from 'next/link'
 
 export const metadata = {
   title: 'Kinetic EduControl — Gestión Académica UNAMBA',
@@ -36,7 +38,16 @@ export default function RootLayout({ children }) {
           }
         </Script>
         <VideoBackground />
-        <div className="app-shell"><ConnectionProvider>{children}</ConnectionProvider></div>
+        <div className="app-shell">
+          <ConnectionProvider noticeContent={
+            <AnalyticsConsent enabled={Boolean(process.env.GOOGLE_ANALYTICS_MEASUREMENT_ID && process.env.GOOGLE_ANALYTICS_API_SECRET)} />
+          }>
+            {children}
+            <footer className="cookie-footer">
+              <Link href="/privacidad">Privacidad y cookies</Link>
+            </footer>
+          </ConnectionProvider>
+        </div>
       </body>
     </html>
   )

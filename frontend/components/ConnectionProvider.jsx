@@ -15,7 +15,7 @@ export function useAcademicPeriod() {
   return useContext(ConnectionContext).period
 }
 
-export function ConnectionProvider({ children }) {
+export function ConnectionProvider({ children, noticeContent }) {
   const [status, setStatus] = useState('checking')
   const [period, setPeriod] = useState(DEFAULT_ACADEMIC_PERIOD)
   const [checking, setChecking] = useState(false)
@@ -98,18 +98,21 @@ export function ConnectionProvider({ children }) {
   return (
     <ConnectionContext.Provider value={connection}>
       {children}
-      {notice && (
-        <aside className="connection-banner" aria-label="Estado de conexión">
-          <div role="status">
-            <strong>{notice.title}</strong>
-            <p>{notice.description}</p>
-          </div>
-          <button type="button" className="workspace-button" disabled={checking}
-            onClick={() => recheck.current?.()}>
-            {checking ? 'Comprobando…' : 'Comprobar conexión'}
-          </button>
-        </aside>
-      )}
+      <div className="app-notices">
+        {notice && (
+          <aside className="connection-banner" aria-label="Estado de conexión">
+            <div role="status">
+              <strong>{notice.title}</strong>
+              <p>{notice.description}</p>
+            </div>
+            <button type="button" className="workspace-button" disabled={checking}
+              onClick={() => recheck.current?.()}>
+              {checking ? 'Comprobando…' : 'Comprobar conexión'}
+            </button>
+          </aside>
+        )}
+        {noticeContent}
+      </div>
     </ConnectionContext.Provider>
   )
 }
