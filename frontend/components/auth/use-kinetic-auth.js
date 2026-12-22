@@ -6,7 +6,6 @@ import { api } from '@/services/api.js'
 export function useKineticAuth(onLoginSuccess) {
   const [mode, setMode] = useState('login')
   const [recoveryMethod, setRecoveryMethod] = useState(process.env.NODE_ENV === 'production' ? 'email' : 'identity')
-  const [mounted, setMounted] = useState(false)
 
   // Login
   const [email, setEmail] = useState('')
@@ -35,10 +34,6 @@ export function useKineticAuth(onLoginSuccess) {
   const [magicEmail, setMagicEmail] = useState('')
   const [magicLoading, setMagicLoading] = useState(false)
   const [magicSent, setMagicSent] = useState(false)
-
-  useEffect(() => {
-    setMounted(true)
-  }, [])
 
   useEffect(() => {
     setErrorMsg(null)
@@ -178,7 +173,7 @@ export function useKineticAuth(onLoginSuccess) {
   }
 
   return {
-    mounted, mode, errorMsg, successMsg, googleClientId, email, handleGoogleSuccess, handleLogin, loading,
+    mode, errorMsg, successMsg, googleClientId, email, handleGoogleSuccess, handleLogin, loading,
     password, setEmail, setErrorMsg, setMode, setPassword, setShowLoginPwd, showLoginPwd, forgotEmail,
     forgotLoading, forgotSent, handleForgotSubmit, handleRecoverByIdentity, recConfirmPwd, recEmail,
     recLoading, recNewPwd, recPhone, recSuccess, recoveryMethod, setForgotEmail, setRecConfirmPwd,

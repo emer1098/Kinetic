@@ -1,46 +1,26 @@
-'use client'
-
-import dynamic from 'next/dynamic'
-import { useParams } from 'next/navigation'
+import { Suspense } from 'react'
+import { notFound } from 'next/navigation'
+import { AcademicDashboard } from '@/components/dashboard/AcademicDashboard.jsx'
 import { getSectionBySlug } from '@/lib/routes.js'
-import NotFound from '../not-found.jsx'
 
-const AcademicDashboard = dynamic(
-  () => import('@/components/dashboard/AcademicDashboard.jsx').then((mod) => mod.AcademicDashboard),
-  {
-    ssr: false,
-    loading: () => (
-      <div
-        style={{
-          minHeight: '100dvh',
-          background: 'var(--bg-base)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        <div
-          style={{
-            fontFamily: 'var(--font-sans)',
-            fontSize: '0.95rem',
-            color: 'var(--text-secondary)',
-          }}
-        >
-          Abriendo EduControl…
-        </div>
-      </div>
-    ),
-  }
-)
-
-export default function SectionPage() {
-  const params = useParams()
-  const slug = Array.isArray(params?.section) ? params.section[0] : params?.section
-
+export async function generateMetadata({ params }) {
+  const { section: slug } = await params
   const section = getSectionBySlug(slug)
-  if (!section) {
-    return <NotFound />
+  if (!section) return { robots: { index: false, follow: false } }
+  if (section.id === 'dashboard') return { title: 'Acceso al portal académico | Kinetic EduControl' }
+  return {
+    title: section.label + ' | Kinetic EduControl',
+    robots: { index: false, follow: false },
   }
+}
 
-  return <AcademicDashboard routeSlug={slug} />
+export default async function SectionPage({ params }) {
+  const { section: slug } = await params
+  if (!getSectionBySlug(slug)) notFound()
+
+  return (
+    <Suspense fallback={<div className="workspace-opening" role="status">Abriendo Kinetic…</div>}>
+      <AcademicDashboard routeSlug={slug} />
+    </Suspense>
+  )
 }

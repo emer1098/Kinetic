@@ -4,6 +4,7 @@ import { ResetPasswordView } from './ResetPasswordView.jsx'
 export const metadata = {
   title: 'Restablecer contraseña — EduControl',
   description: 'Define una nueva contraseña para tu cuenta académica UNAMBA.',
+  robots: { index: false, follow: false },
 }
 
 export default function ResetPasswordPage() {

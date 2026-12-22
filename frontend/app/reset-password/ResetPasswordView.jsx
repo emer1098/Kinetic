@@ -12,7 +12,6 @@ export function ResetPasswordView() {
   const searchParams = useSearchParams()
   const token = (searchParams?.get('token') || '').trim()
 
-  const [mounted, setMounted] = useState(false)
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
   const [showPwd, setShowPwd] = useState(false)
@@ -20,10 +19,6 @@ export function ResetPasswordView() {
   const [error, setError] = useState(null)
   const [done, setDone] = useState(false)
   const [redirectIn, setRedirectIn] = useState(4)
-
-  useEffect(() => {
-    setMounted(true)
-  }, [])
 
   useEffect(() => {
     if (!done) return
@@ -64,10 +59,8 @@ export function ResetPasswordView() {
     }
   }
 
-  if (!mounted) return null
-
   return (
-    <div className="kinetic-auth-container" style={{ justifyContent: 'center' }}>
+    <main className="kinetic-auth-container" style={{ justifyContent: 'center' }}>
       <div
         className="stark-grid"
         aria-hidden="true"
@@ -262,7 +255,7 @@ export function ResetPasswordView() {
           Kinetic EduControl · Periodo 2026-II
         </p>
       </div>
-    </div>
+    </main>
   )
 }
 

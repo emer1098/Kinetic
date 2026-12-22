@@ -11,17 +11,12 @@ export function MagicLoginView() {
   const searchParams = useSearchParams()
   const token = (searchParams?.get('token') || '').trim()
 
-  const [mounted, setMounted] = useState(false)
   const [status, setStatus] = useState('loading') // 'loading' | 'done' | 'error'
   const [error, setError] = useState(null)
   const [connectionFailed, setConnectionFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const [redirectIn, setRedirectIn] = useState(2)
   const [destination, setDestination] = useState(DEFAULT_PATH)
-
-  useEffect(() => {
-    setMounted(true)
-  }, [])
 
   useEffect(() => {
     if (!token) {
@@ -70,10 +65,8 @@ export function MagicLoginView() {
     return () => clearTimeout(timer)
   }, [status, redirectIn, router, destination])
 
-  if (!mounted) return null
-
   return (
-    <div className="kinetic-auth-container" style={{ justifyContent: 'center' }}>
+    <main className="kinetic-auth-container" style={{ justifyContent: 'center' }}>
       <div
         className="stark-grid"
         aria-hidden="true"
@@ -221,6 +214,7 @@ export function MagicLoginView() {
 
         {status === 'error' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
+            <h1 style={{ margin: 0, fontSize: '1.35rem', fontWeight: 500 }}>Acceso por correo</h1>
             <div
               role="alert"
               style={{
@@ -271,7 +265,7 @@ export function MagicLoginView() {
           Kinetic EduControl · Periodo 2026-II
         </p>
       </div>
-    </div>
+    </main>
   )
 }
 

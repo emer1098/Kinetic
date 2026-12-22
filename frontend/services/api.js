@@ -111,7 +111,7 @@ export const api = {
 
     magicConsume: (payload) => signIn('/api/auth/magic-link/consume', payload),
 
-    me: () => request('/api/auth/me', { cache: 'no-store' }),
+    me: (signal) => request('/api/auth/me', { signal, cache: 'no-store' }),
     logout: () => request('/api/auth/logout', { method: 'POST' }),
   },
 

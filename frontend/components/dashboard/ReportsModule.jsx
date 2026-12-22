@@ -159,7 +159,7 @@ function AttendanceReport({ data, from, to }) {
           <ExportButton disabled={!total} filename={filename} report={excelReport} />
         </div>
         <p className="workspace-help workspace-muted">
-          Las fechas filtran las marcas guardadas. El porcentaje cuenta presentes y tardanzas sobre el total registrado.
+          La asistencia incluye presentes y tardanzas.
         </p>
         {total > 0 && (
           <div className="workspace-distribution">

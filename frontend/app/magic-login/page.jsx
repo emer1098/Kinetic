@@ -4,6 +4,7 @@ import { MagicLoginView } from './MagicLoginView.jsx'
 export const metadata = {
   title: 'Acceso por correo — EduControl',
   description: 'Entra a EduControl con un enlace de un solo uso enviado a tu correo.',
+  robots: { index: false, follow: false },
 }
 
 export default function MagicLoginPage() {

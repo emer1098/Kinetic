@@ -17,9 +17,8 @@ const AUTH_FORMS = {
 export function KineticLogin({ onLoginSuccess }) {
   const period = useAcademicPeriod()
   const auth = useKineticAuth(onLoginSuccess)
-  const { mounted, mode, errorMsg, successMsg, googleClientId } = auth
+  const { mode, errorMsg, successMsg, googleClientId } = auth
   const { Form, title } = AUTH_FORMS[mode]
-  if (!mounted) return null
 
   /* ──────────────────────────────────────────────────────────────────────────
      Renderizado

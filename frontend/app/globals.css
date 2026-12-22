@@ -8,7 +8,7 @@
   --theme: dark;
 
   /* ── 0. Theme-aware backdrop handles ── */
-  --video-scrim:         rgba(0, 0, 0, 0.38);
+  --backdrop-scrim:      rgba(0, 0, 0, 0.38);
   --grade-surface:       hsl(0 0% 8% / 0.55);
   --grade-sticky:        hsl(0 0% 12% / 0.96);
 
@@ -192,7 +192,19 @@
   }
 }
 
-/* App shell sits above the fixed video + scrim */
+.planet-backdrop {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(var(--backdrop-scrim), var(--backdrop-scrim)),
+    url('./assets/fondo-planeta.webp') center / cover no-repeat;
+}
+
+@media (max-width: 650px) and (orientation: portrait) {
+  .planet-backdrop { background-image: linear-gradient(var(--backdrop-scrim), var(--backdrop-scrim)), url('./assets/fondo-planeta-movil.webp'); }
+}
+
+/* App shell sits above the backdrop */
 .app-shell {
   position: relative;
   z-index: 10;
@@ -1722,7 +1734,7 @@ select:hover:not(:focus) {
   --text-slate-500:      hsl(0 0% 13% / 0.55);
   --text-slate-600:      hsl(0 0% 13% / 0.4);
 
-  --video-scrim:         rgba(247, 246, 242, 0.72);
+  --backdrop-scrim:      rgba(247, 246, 242, 0.72);
   --grade-surface:       hsl(0 0% 100% / 0.62);
   --grade-sticky:        hsl(0 0% 97% / 0.95);
 }
@@ -1915,7 +1927,7 @@ select:hover:not(:focus) {
 }
 
 /* ============================================================
-   AUTH STAGE — login centrado sobre el video de fondo
+   AUTH STAGE — login centrado sobre el fondo
    ============================================================ */
 .kinetic-auth-stage {
   display: flex;

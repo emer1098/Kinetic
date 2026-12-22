@@ -1,21 +1,13 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Header } from './Header.jsx'
 import { useAcademicPeriod, useConnectionStatus } from '../ConnectionProvider.jsx'
 import { VerticalSidebar } from './VerticalSidebar.jsx'
-import { ExecutiveDashboardView } from './ExecutiveDashboardView.jsx'
-import { GradesModule } from './GradesModule.jsx'
-import { CourseManagementModule } from './CourseManagementModule.jsx'
-import { AttendanceModule } from './AttendanceModule.jsx'
-import { ReportsModule } from './ReportsModule.jsx'
-import { UserManagementModule } from './UserManagementModule.jsx'
-import { StudentRecordModule } from './StudentRecordModule.jsx'
-import { StudentEnrollmentModule } from './StudentEnrollmentModule.jsx'
 import { ResourceState } from './AcademicControls.jsx'
-import { KineticLogin } from '../auth/KineticLogin.jsx'
 import { PageHeader } from '@/components/ui/PageHeader.jsx'
 import { api } from '@/services/api.js'
 import { ROLE_LABELS } from '@/lib/constants.js'
@@ -25,6 +17,23 @@ import { COURSE_SECTIONS, DEFAULT_PATH, getDefaultPath, getSectionBySlug, getSec
 
 const loadCourses = () => api.resources.listAll('courses')
 const previousAccountSections = { docentes: 'teachers', estudiantes: 'students' }
+const loading = () => <p className="workspace-panel workspace-notice" role="status">Cargando sección…</p>
+const courseModules = {
+  attendance: () => import('./AttendanceModule.jsx').then((module) => module.AttendanceModule),
+  grades: () => import('./GradesModule.jsx').then((module) => module.GradesModule),
+  reports: () => import('./ReportsModule.jsx').then((module) => module.ReportsModule),
+}
+const KineticLogin = dynamic(() => import('../auth/KineticLogin.jsx').then((module) => module.KineticLogin), {
+  loading: () => <div className="workspace-opening" role="status">Abriendo Kinetic…</div>,
+})
+const ExecutiveDashboardView = dynamic(() => import('./ExecutiveDashboardView.jsx').then((module) => module.ExecutiveDashboardView), { loading })
+const GradesModule = dynamic(courseModules.grades, { loading })
+const CourseManagementModule = dynamic(() => import('./CourseManagementModule.jsx').then((module) => module.CourseManagementModule), { loading })
+const AttendanceModule = dynamic(courseModules.attendance, { loading })
+const ReportsModule = dynamic(courseModules.reports, { loading })
+const UserManagementModule = dynamic(() => import('./UserManagementModule.jsx').then((module) => module.UserManagementModule), { loading })
+const StudentRecordModule = dynamic(() => import('./StudentRecordModule.jsx').then((module) => module.StudentRecordModule), { loading })
+const StudentEnrollmentModule = dynamic(() => import('./StudentEnrollmentModule.jsx').then((module) => module.StudentEnrollmentModule), { loading })
 
 export function AcademicDashboard({ routeSlug }) {
   const router = useRouter()
@@ -46,27 +55,35 @@ export function AcademicDashboard({ routeSlug }) {
 
   useEffect(() => {
     if (user) return
-    let active = true
     if (!getTabSessionId()) {
       setSession({ loading: false, user: null, error: '' })
       return
     }
-    if (connection !== 'ready') return
+    const controller = new AbortController()
 
-    api.auth.me().then(({ user: restoredUser }) => {
-      if (!active) return
+    api.auth.me(controller.signal).then(({ user: restoredUser }) => {
+      if (controller.signal.aborted) return
       setSession({ loading: false, user: restoredUser, error: '' })
     }).catch((error) => {
-      if (!active) return
+      if (controller.signal.aborted) return
       if (error.status === 401 || error.status === 403 || error.status === 404) {
         clearTabSessionId()
         setSession({ loading: false, user: null, error: '' })
+      } else if (error.connectionStatus) {
+        setSession({ loading: true, user: null, error: '', retryOnConnection: true })
       } else {
         setSession({ loading: false, user: null, error: error.message || 'No pudimos comprobar tu sesión. Intenta de nuevo.' })
       }
     })
-    return () => { active = false }
-  }, [connection, sessionAttempt, user])
+    return () => controller.abort()
+  }, [sessionAttempt, user])
+
+  useEffect(() => {
+    if (session.retryOnConnection && connection === 'ready') {
+      setSession({ loading: true, user: null, error: '' })
+      setSessionAttempt((attempt) => attempt + 1)
+    }
+  }, [connection, session.retryOnConnection])
 
   let redirectPath = ''
   if (user?.role === 'admin' && Object.hasOwn(previousAccountSections, routeSlug)) {
@@ -80,6 +97,12 @@ export function AcademicDashboard({ routeSlug }) {
   }, [redirectPath, router])
 
   const courses = useAcademicResource(user && courseSections && allowed ? user._id || user.email || 'staff' : '', loadCourses)
+  useEffect(() => {
+    if (allowed && courseModules[activeSection]) {
+      // El módulo puede descargarse mientras se consulta la lista de cursos.
+      void courseModules[activeSection]().catch(() => {})
+    }
+  }, [activeSection, allowed])
   const courseList = courses.data || []
   const courseId = courseList.some((course) => course._id === requestedCourse) ? requestedCourse : ''
   const changeContext = (options) => router.push(getSectionPath(activeSection, options), { scroll: false })

@@ -47,9 +47,9 @@ export function CookiePreferences() {
   return <ConsentActions status={status} showStatus />
 }
 
-export function AnalyticsConsent({ enabled }) {
+export function AnalyticsConsent({ enabled, initialStatus }) {
   const pathname = usePathname()
-  const status = useSyncExternalStore(subscribe, getConsentStatus, getServerConsent)
+  const status = useSyncExternalStore(subscribe, getConsentStatus, () => initialStatus)
   const lastPage = useRef(null)
 
   useEffect(() => {
